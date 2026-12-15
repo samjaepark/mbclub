@@ -350,7 +350,7 @@ const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 �
   parking:[{name:'장영당길 공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'24시간 · 10분당 500원'},
     {name:'동답 공영주차장',addr:'서울 동대문구 한천로17길 7 (한유약국 인근)',info:'24시간 · 10분당 500원'},
     {name:'답십리부품상가 노상 공영주차장',addr:'서울 동대문구 전농로4길 80',info:'30분 1,500원 · 일요일 무료'}]};
-const RULE_DEF={subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
+const RULE_DEF={style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
   members:SAMPLE.map(([n,d,pd,since,kind],i)=>({id:'m26_'+(i+1),name:n,dama:d,prevDama:pd,since,kind,joinRound:1,created:i+1})),
   rules:clone(RULE_DEF),
@@ -523,33 +523,55 @@ function compLabel(c){const f=c.filter(x=>x===4).length,t=c.filter(x=>x===3).len
   const parts=[];if(f)parts.push(`4인×${f} (2:2)`);if(t)parts.push(`3인×${t} (개인전)`);o.forEach(x=>parts.push(x===2?'2인 (1:1)':`${x}인 개인전`));return parts.join(' + ')}
 
 function pairKey(a,b){return a<b?a+'|'+b:b+'|'+a}
-function makeBracket(ids,sizes,prevRounds){
+/* 편성 스타일
+   strict: 팀 다마 합을 최대한 같게
+   mix   : 팀 다마 차이 허용범위(기본 100)까지는 똑같이 취급하고, 올해 같은 팀·같은 테이블이었던 사람과 덜 붙게 (추천)
+   random: 다마수는 보지 않고 새로운 파트너 위주로 무작위 */
+const STYLES={strict:{name:'🎯 다마 균형',desc:'팀 다마 합을 최대한 똑같이 맞춰요'},
+  mix:{name:'🔀 적당히 섞기',desc:'팀 다마 차이 {tol}까지는 괜찮다고 보고, 올해 같은 팀이었던 사람과는 덜 붙게 다양하게 섞어요'},
+  random:{name:'🎲 완전 랜덤',desc:'다마수는 보지 않고, 올해 같은 팀이었던 사람만 피해서 무작위로 짜요'}};
+const curStyle=()=>STYLES[S.rules.style]?S.rules.style:'mix';
+/* 올해(같은 시즌) 이미 같은 팀·같은 테이블이었던 횟수 */
+function seasonHistory(year,excludeId){const partner={},met={};
+  S.meetings.forEach(m=>{if(yOf(m.date)!==String(year)||m.id===excludeId)return;(m.rounds||[]).forEach(rd=>rd.tables.forEach(t=>{
+    const ps=t.type==='team'?[...t.A,...t.B]:t.players;
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const k=pairKey(ps[i],ps[j]);met[k]=(met[k]||0)+1}
+    if(t.type==='team'){[t.A,t.B].forEach(x=>{const k=pairKey(x[0],x[1]);partner[k]=(partner[k]||0)+1})}}))});
+  return{partner,met}}
+function makeBracket(ids,sizes,prevRounds,opt){
+  const style=(opt&&opt.style)||curStyle();const tol=num(S.rules.mixTol,100);
+  const D=S.draft;const hist=seasonHistory(yOf(D&&D.date||todayStr()),D&&D.editingId);
+  const W={strict:{diff:1.2,tol:0,avg:0.7,spread:0.15,sPart:15,sMet:2,pick:6},
+           mix:{diff:0.8,tol,avg:0.2,spread:0.08,sPart:45,sMet:5,pick:14},
+           random:{diff:0,tol:0,avg:0,spread:0,sPart:45,sMet:4,pick:24}}[style];
   const avgAll=mean(ids.map(mDama));
   const met={},partner={};
   (prevRounds||[]).forEach(rd=>rd.tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const k=pairKey(ps[i],ps[j]);met[k]=(met[k]||0)+1}
     if(t.type==='team'){partner[pairKey(t.A[0],t.A[1])]=1;partner[pairKey(t.B[0],t.B[1])]=1}}));
   const PAIRS=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+  const mateCost=(a,b)=>(partner[pairKey(a,b)]?120:0)+(hist.partner[pairKey(a,b)]||0)*W.sPart;
   const cands=[];const N=Math.min(6000,800+ids.length*400);
   for(let it=0;it<N;it++){
-    const sh=shuffle(ids);let pos=0,cost=0;const tables=[];
+    const sh=shuffle(ids);let pos=0,cost=Math.random()*(style==='strict'?2:12);const tables=[];
     for(const s of sizes){const p=sh.slice(pos,pos+s);pos+=s;
-      for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++)cost+=(met[pairKey(p[i],p[j])]||0)*70;
+      for(let i=0;i<p.length;i++)for(let j=i+1;j<p.length;j++){const k=pairKey(p[i],p[j]);cost+=(met[k]||0)*70+(hist.met[k]||0)*W.sMet}
       if(s===4){let best=null;
         for(const pr of shuffle(PAIRS)){const A=pr[0].map(i=>p[i]),B=pr[1].map(i=>p[i]);
           const diff=Math.abs(mDama(A[0])+mDama(A[1])-mDama(B[0])-mDama(B[1]));
-          const pc=(partner[pairKey(A[0],A[1])]?1:0)+(partner[pairKey(B[0],B[1])]?1:0);
-          const c=diff*1.2+pc*90;if(!best||c<best.c)best={A,B,c}}
+          const c=Math.max(0,diff-W.tol)*W.diff+mateCost(A[0],A[1])+mateCost(B[0],B[1]);if(!best||c<best.c)best={A,B,c}}
         cost+=best.c;tables.push({type:'team',A:best.A,B:best.B,win:null})}
-      else{const ds=p.map(mDama);cost+=Math.max(0,120-(Math.max(...ds)-Math.min(...ds)))*0.15; // 개인전: 상·중·하가 섞이도록
+      else{const ds=p.map(mDama);cost+=Math.max(0,120-(Math.max(...ds)-Math.min(...ds)))*W.spread;
         tables.push({type:'ffa',players:p,order:[]})}
-      cost+=Math.abs(mean(p.map(mDama))-avgAll)*0.7}
+      cost+=Math.abs(mean(p.map(mDama))-avgAll)*W.avg}
     cands.push({tables,cost})}
   cands.sort((a,b)=>a.cost-b.cost);
   const top=[];const seen=new Set();
   for(const c of cands){const k=c.tables.map(t=>(t.type==='team'?[t.A.slice().sort().join(','),t.B.slice().sort().join(',')].sort().join('/'):t.players.slice().sort().join(','))).sort().join('#');
-    if(seen.has(k))continue;seen.add(k);top.push(c);if(top.length>=6)break}
+    if(seen.has(k))continue;seen.add(k);top.push(c);if(top.length>=W.pick)break}
   return clone(top[Math.random()*top.length|0].tables)}
+function seasonMates(tables){const D=S.draft;const h=seasonHistory(yOf(D&&D.date||todayStr()),D&&D.editingId);let n=0;
+  tables.forEach(t=>{if(t.type==='team'){if(h.partner[pairKey(...t.A)])n++;if(h.partner[pairKey(...t.B)])n++}});return n}
 
 /* 다음 경기: 앞 경기 승리팀 vs 패배팀(다른 테이블) 또는 개인전 꼴등 2명, 나머지는 개인전 */
 const roundPlayers=rd=>rd.tables.flatMap(t=>t.type==='team'?[...t.A,...t.B]:t.players);
@@ -604,7 +626,7 @@ function makeSoloRound(D,players){const n=players.length;if(n<3)return null;
 const METHODS={
   result:{name:'승리팀 vs 패배팀·꼴등',desc:'회칙 기본 · 앞 경기 승리팀이 다른 테이블 패배팀(또는 개인전 꼴등 2명)과 겐페이, 나머지는 개인전',needPrev:true,make:(D,P)=>makeResultRound(D,P)},
   league:{name:'상위·하위 리그',desc:'앞 경기 승리팀·1등끼리, 나머지끼리 붙어요. 이긴 사람끼리 실력 대결',needPrev:true,make:(D,P)=>makeLeagueRound(D,P)},
-  balance:{name:'다마수 균형 랜덤',desc:'다마수 합을 맞추고, 앞 경기에서 만난 사람·같은 팀이었던 사람은 최대한 피해요',needPrev:false,make:(D,P)=>{const c=bestComp(P.length);return c?makeBracket(P,c,D.rounds):null}},
+  balance:{name:'새로 섞기',desc:'1경기와 같은 편성 스타일로 새로 짜요. 앞 경기에서 만난 사람·같은 팀이었던 사람은 최대한 피해요',needPrev:false,make:(D,P)=>{const c=bestComp(P.length);return c?makeBracket(P,c,D.rounds):null}},
   solo:{name:'전원 개인전',desc:'모두 3명(남으면 4~5명) 개인전으로. 인원이 애매하거나 겐페이가 어려울 때',needPrev:false,make:(D,P)=>makeSoloRound(D,P)}};
 function roundStats(tables,prevRounds){
   const met=new Set(),mate=new Set();(prevRounds||[]).forEach(rd=>rd.tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
@@ -612,7 +634,7 @@ function roundStats(tables,prevRounds){
   let rep=0,rmate=0,diff=0;tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)if(met.has(pairKey(ps[i],ps[j])))rep++;
     if(t.type==='team'){if(mate.has(pairKey(...t.A)))rmate++;if(mate.has(pairKey(...t.B)))rmate++;diff=Math.max(diff,Math.abs(t.A.reduce((x,i)=>x+mDama(i),0)-t.B.reduce((x,i)=>x+mDama(i),0)))}});
-  return{rep,rmate,diff,teams:tables.filter(t=>t.type==='team').length,solos:tables.filter(t=>t.type!=='team').length}}
+  return{rep,rmate,diff,smate:seasonMates(tables),teams:tables.filter(t=>t.type==='team').length,solos:tables.filter(t=>t.type!=='team').length}}
 
 /* ============ 화면 전환 ============ */
 let VIEW='rank',VIEWER=null; // VIEWER: 공유 링크로 열린 읽기 전용 요약
@@ -851,10 +873,12 @@ function renderToday(){
     ${act.length?`<div class="grid3">${act.slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko')).map(m=>{const on=D.attendees.includes(m.id);return`<button class="mem ${on?'on':''}" data-att="${esc(m.id)}"><span class="ck">${on?'✓':''}</span><span class="n">${esc(m.name)}${m.kind==='준'?'<small style="color:var(--blue);font-weight:700"> 준</small>':''}</span><span class="d">${esc(m.dama)}</span></button>`}).join('')}</div>`:'<div class="empty">⚙️ 설정에서 회원을 먼저 등록해 주세요.</div>'}
     ${started?`<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="btnSplit">1경기 처음부터 다시 짜기</button><button class="btn grow" id="btnAttDone">참석자 수정 완료</button></div></div>`:
     `${n>=2?`<hr class="sep"><label class="f">1경기 테이블 구성 (${n}명)</label><div class="row wrap" style="gap:6px">${comps.length?comps.map((c,i)=>`<button class="chip ${i===D.comp?'on':''}" data-comp="${i}">${compLabel(c)}</button>`).join(''):'<span class="small muted">이 인원으로는 테이블을 만들 수 없어요</span>'}</div>`:''}
+    <hr class="sep"><label class="f">편성 스타일</label><div class="row wrap" style="gap:6px">${Object.entries(STYLES).map(([k,v])=>`<button class="chip ${curStyle()===k?'on':''}" data-style="${k}">${v.name}${k==='mix'?' <span class="pill gold" style="padding:0 6px">추천</span>':''}</button>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">${esc(STYLES[curStyle()].desc.replace('{tol}',num(S.rules.mixTol,100)))}</p>
     <button class="btn lg block ${D.pending1?'line':''}" id="btnSplit" style="margin-top:14px" ${comps.length?'':'disabled'}>🎱 ${D.pending1?'1경기 다시 나누기':'1경기 다마수 균형 팀 나누기'}</button>${D.pending1?'<p class="small muted" style="margin:8px 0 0;text-align:center">아래 미리보기를 확인하고 [1경기 대진 확정]을 눌러 주세요 ↓</p>':''}</div>`}`}
   if(!D.rounds.length&&D.pending1){const P=D.pending1;const st=roundStats(P,[]);
     h+=`<div class="card" id="pending1" style="border:2px dashed var(--felt-m);background:#fbfefc"><h2>👀 1경기 대진 미리보기</h2>
-      <p class="sub">${D.attendees.length}명 · ${compLabel(P.map(t=>t.type==='team'?4:t.players.length))}${st.teams?` · 팀 다마 차 최대 ${st.diff}`:''}</p>
+      <p class="sub">${D.attendees.length}명 · ${compLabel(P.map(t=>t.type==='team'?4:t.players.length))} · ${STYLES[curStyle()].name}${st.teams?` · 팀 다마 차 최대 ${st.diff}`:''}${st.teams?` · 올해 같은 팀이었던 짝 ${seasonMates(P)}`:''}</p>
       ${P.map((t,ti)=>tableHTML(t,ti,-1,true)).join('')}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnP1Again">🔄 다른 조합</button><button class="btn lg grow" id="btnP1Ok">✅ 1경기 대진 확정</button></div>
       <p class="small muted" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`}
@@ -896,7 +920,7 @@ function renderToday(){
   el.innerHTML=h;bindToday()}
 let previewCache=null;
 function statLine(st){const a=[];if(st.teams)a.push(`겐페이 ${st.teams}`);if(st.solos)a.push(`개인전 ${st.solos}`);
-  a.push(st.rep?`다시 만나는 짝 ${st.rep}`:'재대결 없음');if(st.rmate)a.push(`같은 파트너 ${st.rmate}팀`);if(st.teams)a.push(`팀 다마 차 최대 ${st.diff}`);return a.join(' · ')}
+  a.push(st.rep?`다시 만나는 짝 ${st.rep}`:'재대결 없음');if(st.rmate)a.push(`같은 파트너 ${st.rmate}팀`);if(st.smate)a.push(`올해 같은 팀이었던 짝 ${st.smate}`);if(st.teams)a.push(`팀 다마 차 최대 ${st.diff}`);return a.join(' · ')}
 function getPreviews(D,np,prevDone,force){
   const sig=JSON.stringify([np,D.rounds.map(r=>r.tables)]);
   if(!force&&previewCache&&previewCache.sig===sig)return previewCache;
@@ -946,6 +970,7 @@ function bindToday(){
   $('#allOff')?.addEventListener('click',()=>{D.attendees=D.attendees.filter(id=>inRounds.has(id));if(!D.rounds.length)D.pending1=null;save();renderToday()});
   $('#btnAttEdit')?.addEventListener('click',()=>{attOpen=true;renderToday()});
   $('#btnAttDone')?.addEventListener('click',()=>{attOpen=false;renderToday()});
+  $$('[data-style]',el).forEach(b=>b.onclick=()=>{S.rules.style=b.dataset.style;if(D.pending1){const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[])}save();renderToday();toast(STYLES[b.dataset.style].name+' 로 짜요')});
   $$('[data-comp]',el).forEach(b=>b.onclick=()=>{D.comp=+b.dataset.comp;if(D.pending1){const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[])}save();renderToday()});
   const goP1=()=>setTimeout(()=>$('#pending1')?.scrollIntoView({behavior:'smooth',block:'start'}),60);
   $('#btnP1Again')?.addEventListener('click',()=>{const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[]);save();renderToday();setTimeout(()=>$('#pending1')?.scrollIntoView({block:'start'}),0);toast('다른 조합을 보여드려요')});
@@ -1333,6 +1358,7 @@ function renderSettings(){
     <div class="row"><div class="field grow"><label class="f">겐페이 승 (판당)</label><input data-r="win" type="number" inputmode="decimal" value="${R.win}"></div><div class="field grow"><label class="f">겐페이 패 (판당)</label><input data-r="lose" type="number" inputmode="decimal" value="${R.lose}"></div></div>
     <div class="row"><div class="field grow"><label class="f">참석했지만 안 뛴 판</label><input data-r="noGame" type="number" inputmode="decimal" value="${R.noGame}"></div><div class="field grow"><label class="f">불참 (판당)</label><input data-r="absentPerGame" type="number" inputmode="decimal" value="${R.absentPerGame}"></div></div>
     <div class="field"><label class="f">하루 점수 반영 경기 수</label><input data-r="gamesPerDay" type="number" inputmode="numeric" min="1" value="${R.gamesPerDay}"></div>
+    <div class="field"><label class="f">'적당히 섞기' 팀 다마 차이 허용 범위</label><input data-r="mixTol" type="number" inputmode="numeric" step="10" value="${num(R.mixTol,100)}"></div>
     <label class="f">개인전 순위 점수 (판당 · 3명 이상)</label><div class="row" style="margin-bottom:12px">${R.ranks.map((p,i)=>`<div class="grow"><div class="small muted" style="text-align:center">${i+1}등</div><input data-rk="${i}" type="number" inputmode="decimal" value="${p}" style="text-align:center;padding:9px 4px"></div>`).join('')}</div>
     <label class="f">중간 합류 회원의 합류 전 회차 점수</label>
     <div class="row" style="gap:6px;margin-bottom:8px"><button class="chip ${R.preJoinMode!=='avg'?'on':''}" data-pj="fixed">고정 점수</button><button class="chip ${R.preJoinMode==='avg'?'on':''}" data-pj="avg">그 회차 참석자 평균</button></div>
@@ -1358,7 +1384,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-13 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-14 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

@@ -64,6 +64,7 @@ main{padding:14px 14px calc(96px + var(--safe-b))}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:#f1f4f2;font-size:calc(13px*var(--fs));font-weight:700;color:var(--ink2);border:1.5px solid transparent}
 .chip.on{background:var(--felt-l);color:var(--felt);border-color:var(--felt-m)}
+.sched-t{display:flex;align-items:center;gap:6px;text-align:left;flex:1;min-width:0;color:inherit}.sched-t .caret{color:var(--muted,#7a857f);width:14px;font-size:calc(14px*var(--fs))}.card.sched.cur{border-color:var(--felt-m)}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:calc(11.5px*var(--fs));font-weight:700;background:var(--felt-l);color:var(--felt)}
 .pill.gray{background:#eef1ef;color:var(--ink3)}.pill.gold{background:var(--gold-l);color:#946b00}.pill.red{background:#fdecea;color:var(--red)}.pill.blue{background:var(--blue-l);color:var(--blue)}
 .muted{color:var(--ink3)}.small{font-size:calc(12.5px*var(--fs))}.b{font-weight:800}
@@ -755,11 +756,8 @@ function renderRank(){
         <div class="sc">${g[0].total}<span class="small">점</span></div></div>`};
     h+=`<div class="podium">${pod(2)}${pod(1)}${pod(3)}</div>`}
   const ex=rows.filter(r=>!r.rank);
-  if(sm.dates.length&&rows.filter(r=>r.rank).length>1)h+=`<p class="small muted" style="margin:0 4px 8px">🏅 ${+sm.season+1}년 운영진: 최종 1위 운영위원장 · 최종 꼴찌 총무 (3라운드 이후 중도 신입회원은 제외)</p>`;
-  const ranked=rows.filter(r=>r.rank);const lastRank=ranked.length?Math.max(...ranked.map(r=>r.rank)):0;const nextY=+sm.season+1;
-  const office=r=>!sm.dates.length||!r.rank||ranked.length<2?'':r.rank===1?` <span class="pill gold">${nextY} 운영위원장 순위</span>`:r.rank===lastRank?` <span class="pill gray">${nextY} 총무 순위</span>`:'';
   const rowH=r=>`<button class="rrow" data-id="${esc(r.id)}"><span class="rnum ${r.rank&&r.rank<=3?'n'+r.rank:''}">${r.rank||'–'}</span>
-    <span class="grow"><span class="b">${esc(r.name)}</span>${office(r)}${mById(r.id)?.kind==='준'?' <span class="pill blue">준회원</span>':''} <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
+    <span class="grow"><span class="b">${esc(r.name)}</span>${mById(r.id)?.kind==='준'?' <span class="pill blue">준회원</span>':''} <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
     <span class="rtot">${r.total}<small>점</small></span></button>`;
   h+=`<div class="rlist">${rows.filter(r=>r.rank).map(rowH).join('')}</div>`;
   if(ex.length)h+=`<p class="small muted" style="margin:14px 4px 6px">순위 제외 · 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${ex.map(rowH).join('')}</div>`;
@@ -772,8 +770,7 @@ function bindRank(sm){
 function kakaoText(sm){
   const rows=sm.rows.filter(r=>r.per.some(x=>x)&&r.rank);const md=['🥇','🥈','🥉'];
   let t=`🎱 ${sm.club} ${sm.season} 시즌 순위\n(${sm.dates.length}/${sm.total}라운드 · ${sm.dates.length?(sm.lastDate||sm.dates[sm.dates.length-1])+' 기준':''})\n\n`;
-  const lastR=Math.max(0,...rows.map(r=>r.rank));
-  rows.forEach(r=>{t+=`${md[r.rank-1]||(r.rank+'위')} ${r.name} ${r.total}점 (출석${r.attend}·1등/승${r.wins})${r.rank===1?` <${+sm.season+1} 운영위원장 순위>`:r.rank===lastR&&rows.length>1?` <${+sm.season+1} 총무 순위>`:''}\n`});
+  rows.forEach(r=>{t+=`${md[r.rank-1]||(r.rank+'위')} ${r.name} ${r.total}점 (출석${r.attend}·1등/승${r.wins})\n`});
   return t.trim()}
 function memberDetail(sm,id){
   const r=sm.rows.find(x=>x.id===id);if(!r)return;
@@ -844,13 +841,16 @@ function renderCal(){
     <div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
     <div class="legend"><span><i style="background:var(--felt)"></i>주모임</span><span><i style="background:#cfeedd;border:1px solid #9fd6b9"></i>부모임</span><span><i style="background:var(--blue-l);border:1px solid #bcd2f7"></i>번개(친선)</span><span>✓ 기록됨</span></div>
     ${calPick?`<div class="banner" style="margin:10px 0 0;background:#f6f8f7;border-color:var(--line);color:var(--ink)">${fmtDate(calPick)} · ${pe?(pe.t==='flash'?'번개 모임 (친선·승점 미반영)':`${pe.r}라운드 ${KIND[pe.t]}${pe.t==='sub'?` (${num((VIEWER?VIEWER.rules:S.rules)?.subMin,4)}명 이상 시 승점 반영)`:' (필참)'}`)+' · '+esc(sc?.time||''):'모임 일정 없음'}${done.has(calPick)?' · ✓ 경기 기록 있음':''}</div>`:''}</div>`;
-  // 라운드 표
-  if(sc){h+=`<div class="card"><div class="row between"><h2>📋 ${calYear}년 정기모임 일정</h2>${VIEWER?'':'<button class="btn ghost sm" id="btnEditSched">✏️ 일정 수정</button>'}</div>
-    <p class="sub">매월 3째주 화요일 · ${esc(sc.time||'')} · 연 ${sc.rounds.reduce((a,r)=>a+(r.main?1:0)+(r.sub?1:0),0)}회 ${sc.rounds.length}라운드</p>
-    <table class="rt"><tr><th>라운드</th><th>주모임</th><th>부모임</th></tr>${sc.rounds.map((r,i)=>`<tr><th>${i+1}R</th>${r.sub?`<td class="m ${done.has(r.main)?'done':''}">${r.main?esc(r.main.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')):'-'}</td><td class="s ${done.has(r.sub)?'done':''}">${esc(r.sub.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/'))}</td>`:`<td class="m ${done.has(r.main)?'done':''}" colspan="2">${r.main?esc(r.main.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')):'-'}</td>`}</tr>`).join('')}</table>
-    ${(sc.flash||[]).length?`<p class="small" style="margin:8px 0 0">⚡ 번개: ${sc.flash.map(d=>esc(d.slice(5).replace('-','/'))).join(', ')}</p>`:''}
-    ${sc.note?`<p class="small muted" style="margin:8px 0 0;white-space:pre-wrap">※ ${esc(sc.note)}</p>`:''}</div>`}
-  else h+=`<div class="card empty">${calYear}년 일정이 없어요.${VIEWER?'':' [＋ 새 연도]로 만들어 주세요.'}</div>`;
+  // 정기모임 일정표 (연도별 · 제목을 누르면 접기/펼치기)
+  const fold=schedFold();const md=d=>d?esc(d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')):'-';
+  years.forEach(yy=>{const s2=scheds[yy];if(!s2)return;const closed=!!fold[yy];
+    h+=`<div class="card sched ${yy===String(calYear)?'cur':''}"><div class="row between" style="gap:8px"><button class="sched-t" data-fold="${esc(yy)}" aria-expanded="${!closed}"><span class="caret">${closed?'▸':'▾'}</span><h2 style="margin:0">📋 ${esc(schedTitle(s2,yy))}</h2></button>${VIEWER?'':`<button class="btn ghost sm" data-esched="${esc(yy)}" style="flex:none">✏️ 수정</button>`}</div>
+    ${closed?'':`<p class="sub">매월 3째주 화요일 · ${esc(s2.time||'')} · 연 ${s2.rounds.reduce((a,r)=>a+(r.main?1:0)+(r.sub?1:0),0)}회 ${s2.rounds.length}라운드</p>
+    <table class="rt"><tr><th>라운드</th><th>주모임</th><th>부모임</th></tr>${s2.rounds.map((r,i)=>`<tr><th>${i+1}R</th>${r.sub?`<td class="m ${done.has(r.main)?'done':''}">${md(r.main)}</td><td class="s ${done.has(r.sub)?'done':''}">${md(r.sub)}</td>`:`<td class="m ${done.has(r.main)?'done':''}" colspan="2">${md(r.main)}</td>`}</tr>`).join('')}</table>
+    ${(s2.flash||[]).length?`<p class="small" style="margin:8px 0 0">⚡ 번개: ${s2.flash.map(d=>esc(d.slice(5).replace('-','/'))).join(', ')}</p>`:''}
+    ${s2.note?`<p class="small muted" style="margin:8px 0 0;white-space:pre-wrap">※ ${esc(s2.note)}</p>`:''}`}</div>`});
+  if(!sc)h+=`<div class="card empty">${calYear}년 일정이 없어요.${VIEWER?'':' 아래 [＋ 일정표 추가]로 만들어 주세요.'}</div>`;
+  if(!VIEWER)h+=`<button class="btn line block" id="btnAddSched" style="margin-bottom:12px">＋ 일정표 추가 (새 연도)</button>`;
   const R=VIEWER?VIEWER.rules:S.rules;
   h+=`<div class="card"><h2>📌 모임 규칙</h2><ol class="small" style="margin:8px 0 0;padding-left:20px;line-height:1.8">
     <li>각 라운드의 두 번 모임(주·부) 중 <b>높은 승점</b>을 적용해요.</li>
@@ -871,9 +871,23 @@ function renderCal(){
   $('#calNext').onclick=()=>{calMonth++;if(calMonth>12){calMonth=1;calYear=String(+calYear+1)}calPick=null;if(!years.includes(String(calYear))){calYear=String(+calYear-1);calMonth=12}renderCal()};
   $$('[data-day]',el).forEach(b=>b.onclick=()=>{calPick=calPick===b.dataset.day?null:b.dataset.day;renderCal()});
   $('#btnCopyAddr')?.addEventListener('click',()=>copyText(`${venue.name}\n${venue.addr}`));
-  $('#btnEditSched')?.addEventListener('click',()=>scheduleDialog(calYear));
-  $('#btnNewYear')?.addEventListener('click',()=>{const ny=String(Math.max(...years.map(Number),new Date().getFullYear()-1)+1);
-    if(!S.schedules[ny])S.schedules[ny]=autoSchedule(+ny);save();calYear=ny;calMonth=null;renderCal();scheduleDialog(ny);toast(`${ny}년 일정을 '매월 3째주 화요일'로 채웠어요. 날짜를 확인해 주세요`,3200)})}
+  $$('[data-fold]',el).forEach(b=>b.onclick=()=>{const f=schedFold();f[b.dataset.fold]=!f[b.dataset.fold];try{localStorage.setItem('mbclub.schedFold',JSON.stringify(f))}catch(e){}renderCal()});
+  $$('[data-esched]',el).forEach(b=>b.onclick=()=>scheduleDialog(b.dataset.esched));
+  $('#btnAddSched')?.addEventListener('click',addSchedDialog);
+  $('#btnNewYear')?.addEventListener('click',addSchedDialog)}
+function schedFold(){try{return JSON.parse(localStorage.getItem('mbclub.schedFold')||'{}')||{}}catch(e){return{}}}
+const schedTitle=(sc,y)=>(sc&&sc.title)||`${y}년 정기모임 일정`;
+function addSchedDialog(){
+  const ys=Object.keys(S.schedules||{}).map(Number);const ny=String(Math.max(...ys,new Date().getFullYear()-1)+1);
+  modal('일정표 추가',`<div class="field"><label class="f">연도</label><input id="asY" type="number" inputmode="numeric" value="${ny}"></div>
+    <div class="field"><label class="f">제목</label><input id="asT" value="${ny}년 정기모임 일정"></div>
+    <p class="small muted">날짜는 '매월 3째주 화요일'로 먼저 채워져요. 다음 화면에서 고칠 수 있어요.</p>`,
+   {onOpen:ov=>{$('#asY',ov).oninput=()=>{const t=$('#asT',ov);if(/^\d{4}년 정기모임 일정$/.test(t.value))t.value=`${$('#asY',ov).value}년 정기모임 일정`}},
+    actions:[{label:'취소',cls:'ghost'},{label:'만들기',fn:ov=>{const y=String(parseInt($('#asY',ov).value,10));
+      if(!/^\d{4}$/.test(y)){toast('연도를 4자리로 넣어 주세요');return false}
+      if(S.schedules[y]){toast(`${y}년 일정표가 이미 있어요. ✏️ 수정으로 바꿔 주세요`,2600);return false}
+      const sc=autoSchedule(+y);const t=$('#asT',ov).value.trim();if(t&&t!==`${y}년 정기모임 일정`)sc.title=t;
+      S.schedules[y]=sc;save();calYear=y;calMonth=null;renderCal();setTimeout(()=>scheduleDialog(y),50)}}]})}
 function scheduleDialog(y){
   const sc=clone(S.schedules[y]||autoSchedule(+y));sc.flash=sc.flash||[];
   const draw=ov=>{
@@ -884,7 +898,7 @@ function scheduleDialog(y){
     $$('[data-sx]',ov).forEach(b=>b.onclick=()=>{sc.rounds.splice(+b.dataset.sx,1);draw(ov)});
     $$('[data-fd]',ov).forEach(i=>i.onchange=()=>{sc.flash[+i.dataset.fd]=i.value});
     $$('[data-fx]',ov).forEach(b=>b.onclick=()=>{sc.flash.splice(+b.dataset.fx,1);draw(ov)})};
-  modal(`${y}년 모임 일정 수정`,`<div class="field"><label class="f">모임 시간</label><input id="scTime" value="${esc(sc.time||'')}" placeholder="19:10 ~ 22:40"></div>
+  modal(`${y}년 모임 일정 수정`,`<div class="field"><label class="f">일정표 제목</label><input id="scTitle" value="${esc(schedTitle(sc,y))}" placeholder="${y}년 정기모임 일정"></div><div class="field"><label class="f">모임 시간</label><input id="scTime" value="${esc(sc.time||'')}" placeholder="19:10 ~ 22:40"></div>
     <label class="f">라운드별 날짜 (부모임 없는 라운드는 비워두세요)</label><div id="scRows"></div>
     <div class="row" style="gap:6px;margin:8px 0 14px"><button class="btn ghost sm" id="scAdd">＋ 라운드 추가</button><button class="btn ghost sm" id="scAuto">3째주 화요일로 다시 채우기</button></div>
     <label class="f">⚡ 번개 모임 (친선)</label><div id="scFlash"></div><button class="btn ghost sm" id="scFAdd" style="margin:6px 0 14px">＋ 번개 날짜 추가</button>
@@ -894,7 +908,7 @@ function scheduleDialog(y){
       $('#scAdd',ov).onclick=()=>{sc.rounds.push({main:'',sub:''});draw(ov)};
       $('#scAuto',ov).onclick=async()=>{const a=autoSchedule(+y);sc.rounds=a.rounds;draw(ov);toast('3째주 화요일로 채웠어요')};
       $('#scFAdd',ov).onclick=()=>{sc.flash.push(`${y}-01-01`);draw(ov)}},
-     actions:[{label:'취소',cls:'ghost'},{label:'저장',fn:ov=>{sc.time=$('#scTime',ov).value.trim();sc.note=$('#scNote',ov).value.trim();sc.flash=sc.flash.filter(Boolean).sort();
+     actions:[...(String(y)!==String(S.season)?[{label:'🗑 삭제',cls:'danger',fn:async()=>{if(!await ask(`${y}년 일정표를 지울까요?\n경기 기록은 그대로 남아요.`,'삭제',true))return false;delete S.schedules[y];save();calYear=null;render();toast('일정표를 지웠어요')}}]:[]),{label:'취소',cls:'ghost'},{label:'저장',fn:ov=>{const tt=$('#scTitle',ov).value.trim();if(tt&&tt!==`${y}년 정기모임 일정`)sc.title=tt;else delete sc.title;sc.time=$('#scTime',ov).value.trim();sc.note=$('#scNote',ov).value.trim();sc.flash=sc.flash.filter(Boolean).sort();
        S.schedules[y]=sc;if($('#scSeason',ov)?.checked)S.season=+y;save();render();toast('일정을 저장했어요')}}]})}
 
 /* ============ 카톡 공유 ============ */
@@ -1506,7 +1520,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-25 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-26 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

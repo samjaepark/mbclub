@@ -222,6 +222,7 @@ table.t td.num,table.t th.num{text-align:right}
   <header class="top">
     <div class="logo"><span class="ball r"></span><span class="ball y"></span><span class="ball w"></span></div>
     <div class="club"><h1 id="clubName">MB당스클럽</h1><p id="clubSub">시즌 준비 중</p></div>
+    <button class="icon-btn hide" id="syncBadge" aria-label="저장 상태" style="font-size:16px"></button>
     <button class="icon-btn" id="btnFont" aria-label="글씨 크기" style="font-weight:900;font-size:15px"><span style="white-space:nowrap">가<small style="font-size:11px">가</small></span></button>
     <button class="icon-btn" id="btnSettings" aria-label="설정">⚙️</button>
   </header>
@@ -290,13 +291,27 @@ const blobs={db:undefined,mem:new Map(),
     return new Promise(res=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').clear();tx.oncomplete=()=>res();tx.onerror=()=>res()})}
 };
 async function askPersist(){try{if(navigator.storage&&navigator.storage.persist&&!(await navigator.storage.persisted()))await navigator.storage.persist()}catch(e){}}
-async function putFile(key,blob,name){askPersist();const buf=await blob.arrayBuffer();await blobs.put(key,{type:blob.type||'',name:name||'',buf})}
-async function getFileBlob(key){const v=await blobs.get(key);if(!v)return null;return new Blob([v.buf],{type:v.type||'application/octet-stream'})}
+function toB64(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)}
+function fromB64(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+/* 파일 저장: 공용 저장소가 연결돼 있으면 구글 드라이브에, 아니면 이 기기에 */
+async function storeFile(blob,name){askPersist();const buf=await blob.arrayBuffer();const rec={type:blob.type||'',name:name||'',buf};
+  if(cloudOn()){const body={action:'upload',name:name||'file',type:rec.type,b64:toB64(new Uint8Array(buf))};let j;
+    try{j=await apiPost(body)}catch(e){if(e.message!=='pin')throw e;lsSet('mbclub.pinok','0');if(!(await askPin()))throw new Error('비밀번호가 필요해요');j=await apiPost(body)}const key='g:'+j.id;try{await blobs.put(key,rec)}catch(e){}return key}
+  const key=uid('f');await blobs.put(key,rec);return key}
+async function getFileRec(key){let v=await blobs.get(key);if(v)return v;
+  if(String(key).startsWith('g:')&&API){try{const j=await apiGet('action=file&id='+encodeURIComponent(key.slice(2)));v={type:j.type,name:j.name,buf:fromB64(j.b64).buffer};try{await blobs.put(key,v)}catch(e){}return v}catch(e){console.warn(e)}}
+  return null}
+async function getFileBlob(key){const v=await getFileRec(key);if(!v)return null;return new Blob([v.buf],{type:v.type||'application/octet-stream'})}
+async function deleteFile(key){await blobs.del(key);if(String(key).startsWith('g:')&&cloudOn())apiPost({action:'delfile',id:key.slice(2)}).catch(()=>{})}
 const urlCache=new Map();
 async function fileURL(key){if(urlCache.has(key))return urlCache.get(key);const b=await getFileBlob(key);if(!b)return'';const u=URL.createObjectURL(b);urlCache.set(key,u);return u}
 
 /* ============ 상태 ============ */
-const SAMPLE=[['김철수',400],['이영호',350],['박민수',300],['최동욱',300],['정성훈',250],['강현우',250],['조재현',200],['윤기석',200],['장원석',150],['임태훈',150],['한지민',120],['오세훈',100]];
+// 2026년 회원 명단: [이름, 2026 다마수, 2025 다마수, 가입연도, 구분]
+const SAMPLE=[['강석환',200,200,'2025','정'],['권영석',250,250,'2025','정'],['김경덕',350,350,'2025','정'],['김만호',350,350,'2025','정'],['김용환',400,400,'2024','정'],
+  ['김철준',200,150,'2026','정'],['김희대',150,150,'2025','정'],['박삼재',100,null,'2026','정'],['박종현',150,150,'2025','정'],['엄준',150,150,'2025','정'],
+  ['이우성',250,250,'2025','정'],['이재욱',200,null,'2026','정'],['장현기',200,200,'2024','정'],['주선모',300,300,'2024','정'],
+  ['박연훈',350,null,'2025','준'],['윤진완',250,null,'2025','준'],['김태응',200,null,'2026','준']];
 const DEFAULT_RULES_V2=`제1조 (명칭) 본 모임은 MB당스클럽이라 한다.
 제2조 (정기모임) 연 12회 정기모임을 갖는다.
 제3조 (경기 방식) 기본 경기는 2인 1조 겐페이(팀 대항)로 하며, 당일 2게임의 승점을 합산하여 최종 점수에 반영한다.
@@ -333,7 +348,7 @@ const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 �
     {name:'답십리부품상가 노상 공영주차장',addr:'서울 동대문구 전농로4길 80',info:'30분 1,500원 · 일요일 무료'}]};
 const RULE_DEF={subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
-  members:SAMPLE.map(([n,d])=>({id:uid('m'),name:n,dama:d,joinRound:1})),
+  members:SAMPLE.map(([n,d,pd,since,kind],i)=>({id:'m26_'+(i+1),name:n,dama:d,prevDama:pd,since,kind,joinRound:1,created:i+1})),
   rules:clone(RULE_DEF),
   meetings:[],draft:null,rulesText:DEFAULT_RULES,ruleFiles:[],albums:[],schedules:{'2026':clone(SCHED_2026)},venue:clone(VENUE_DEF)}}
 let S;
@@ -346,9 +361,81 @@ function migrate(){
   if(typeof S.rulesText==='string'&&S.rulesText.includes('※ 이 회칙은 예시입니다'))S.rulesText=DEFAULT_RULES;
   if(typeof S.rulesText==='string'&&S.rulesText===DEFAULT_RULES_V2)S.rulesText=DEFAULT_RULES;
   if(!S.schedules['2026'])S.schedules['2026']=clone(SCHED_2026);
+  const OLD=['김철수','이영호','박민수','최동욱','정성훈','강현우','조재현','윤기석','장원석','임태훈','한지민','오세훈'];
+  if(!S.meetings.length&&S.members.length===12&&S.members.every((m,i)=>m.name===OLD[i]))S.members=defaultState().members;
   const ms=S.meetings.slice().sort((a,b)=>a.date<b.date?-1:1);
   S.members.forEach(m=>{if(!m.joinRound){m.joinRound=(!m.joined||m.joined<='2000-01-01')?1:ms.filter(g=>g.date<m.joined).length+1}})}
-function save(){lsSet(KEY,JSON.stringify(S))}
+function save(){lsSet(KEY,JSON.stringify(S));if(cloudOn())schedulePush()}
+
+/* ============ 공용 저장소 (구글 Apps Script) 동기화 ============ */
+const API_DEFAULT='https://script.google.com/macros/s/AKfycbymXJHPs2-zxKiGat4PnHqqoL3FNhvxuyRH5D8q-X44uY4xKov26a4FyB0LDywe2TJg/exec';
+let API=(lsGet('mbclub.api')??API_DEFAULT)||'';
+const SYNC={synced:{},rev:-1,timer:null,busy:false,state:'local',needRender:false,hasPin:false};
+let PIN=lsGet('mbclub.pin')||'';const pinKnownOk=()=>lsGet('mbclub.pinok')==='1'&&!!PIN;
+function cloudOn(){return !!API&&!VIEWER}
+function rowsOf(st){const r={};const put=(c,id,d)=>{r[c+'\u0001'+id]={col:c,id:String(id),data:d}};
+  (st.members||[]).forEach(x=>put('members',x.id,x));(st.meetings||[]).forEach(x=>put('meetings',x.id,x));
+  (st.albums||[]).forEach(x=>put('albums',x.id,x));(st.ruleFiles||[]).forEach(x=>put('ruleFiles',x.key,x));
+  const so={meta:{clubName:st.clubName,season:st.season,totalMeetings:st.totalMeetings,shareBase:st.shareBase},rules:st.rules,rulesText:{t:st.rulesText},schedules:st.schedules,venue:st.venue,draft:{d:st.draft||null}};
+  for(const k in so)put('settings',k,so[k]);return r}
+function stateFromData(data){const st=defaultState();const v=c=>Object.values(data[c]||{});
+  if(data.members)st.members=v('members').sort((a,b)=>(a.created||0)-(b.created||0));
+  st.meetings=v('meetings');st.albums=v('albums');st.ruleFiles=v('ruleFiles').sort((a,b)=>(a.created||0)-(b.created||0));
+  const s=data.settings||{};if(s.meta)Object.assign(st,s.meta);if(s.rules)st.rules=s.rules;if(s.rulesText)st.rulesText=s.rulesText.t;
+  if(s.schedules)st.schedules=s.schedules;if(s.venue)st.venue=s.venue;if(s.draft)st.draft=s.draft.d;return st}
+async function apiGet(q){const r=await fetch(API+(API.includes('?')?'&':'?')+q,{redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');if('hasPin' in j)SYNC.hasPin=!!j.hasPin;return j}
+async function apiPost(body){body=Object.assign({pin:PIN},body);const r=await fetch(API,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');return j}
+let pinAsking=null;
+function askPin(reason){if(pinAsking)return pinAsking;
+  pinAsking=new Promise(res=>{let done=false;const finish=v=>{if(done)return;done=true;pinAsking=null;res(v)};
+    modal('🔑 모임 비밀번호',`<p style="margin-top:0">${esc(reason||'수정하려면 모임 비밀번호가 필요해요.')}</p>
+      <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="숫자 비밀번호" style="font-size:22px;letter-spacing:6px;text-align:center">
+      <p class="small muted" style="margin:8px 0 0">한 번 맞게 넣으면 이 휴대폰은 다음부터 묻지 않아요. 비밀번호는 모임 단톡방에서 확인하세요.</p>`,
+      {onOpen:ov=>setTimeout(()=>$('#pinIn',ov)?.focus(),100),
+       actions:[{label:'보기만 할게요',cls:'ghost',fn:()=>finish(false)},{label:'확인',fn:async ov=>{const v=$('#pinIn',ov).value.trim();if(!v){toast('비밀번호를 넣어 주세요');return false}
+         try{const j=await apiPost({action:'checkpin',pin:v});if(!j.valid){toast('비밀번호가 맞지 않아요');$('#pinIn',ov).value='';return false}
+           PIN=v;lsSet('mbclub.pin',v);lsSet('mbclub.pinok','1');toast('확인됐어요. 이제 이 휴대폰에서 수정할 수 있어요');finish(true)}catch(e){toast('연결이 안 돼요. 잠시 후 다시 해 주세요');return false}}}]});
+    // 바깥을 눌러 닫은 경우
+    const obs=setInterval(()=>{if(!$('.ov')){clearInterval(obs);finish(false)}},400)});
+  return pinAsking}
+async function onPinRejected(){lsSet('mbclub.pinok','0');setSync('locked');
+  const ok=await askPin(SYNC.hasPin?'모임 비밀번호가 맞지 않거나 아직 입력하지 않았어요. 수정한 내용을 저장하려면 비밀번호를 넣어 주세요.':undefined);
+  if(ok){pushNow()}else{SYNC.timer=null;toast('저장하지 않고 공용 데이터로 되돌렸어요 (보기 전용)',3000);SYNC.rev=-2;await pullNow();render()}}
+function persistSynced(){lsSet('mbclub.synced',JSON.stringify({api:API,rev:SYNC.rev,synced:SYNC.synced}))}
+function loadSynced(){try{const o=JSON.parse(lsGet('mbclub.synced')||'null');if(o&&o.api===API){SYNC.synced=o.synced||{};SYNC.rev=o.rev??-1}}catch(e){}}
+function setSync(st){SYNC.state=st;const b=$('#syncBadge');if(!b)return;
+  if(st==='ok'&&SYNC.hasPin&&!pinKnownOk())st='view';
+  const m={local:['',''],view:['👀','보기 전용 · 눌러서 비밀번호 입력'],locked:['🔒','비밀번호 확인 중'],ok:['☁️','공용 저장소와 맞춰져 있어요'],saving:['⏳','저장 중…'],offline:['⚠️','인터넷 연결 안 됨 · 연결되면 자동 저장'],loading:['⏳','불러오는 중…']}[st]||['',''];
+  b.textContent=m[0];b.title=m[1];b.classList.toggle('hide',!m[0])}
+function schedulePush(){if(SYNC.timer===-1)return;clearTimeout(SYNC.timer);setSync('saving');SYNC.timer=setTimeout(pushNow,600)}
+async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer);SYNC.timer=null;if(!cloudOn())return;if(SYNC.busy){SYNC.timer=setTimeout(pushNow,400);return}
+  const cur=rowsOf(S);const ops=[];
+  for(const k in cur){const j=JSON.stringify(cur[k].data);if(SYNC.synced[k]!==j)ops.push({col:cur[k].col,id:cur[k].id,data:cur[k].data,_j:j,_k:k})}
+  for(const k in SYNC.synced)if(!cur[k]){const i=k.indexOf('\u0001');ops.push({col:k.slice(0,i),id:k.slice(i+1),del:true,_k:k})}
+  if(!ops.length){setSync('ok');return}
+  SYNC.busy=true;const before=SYNC.rev;
+  try{const res=await apiPost({action:'batch',ops:ops.map(o=>o.del?{col:o.col,id:o.id,del:true}:{col:o.col,id:o.id,data:o.data})});
+    ops.forEach(o=>{if(o.del)delete SYNC.synced[o._k];else SYNC.synced[o._k]=o._j});SYNC.rev=res.rev;persistSynced();setSync('ok');
+    if(before>=0&&res.rev!==before+1)setTimeout(()=>pullNow(),300)}  // 그사이 다른 회원이 바꾼 게 있으면 받아오기
+  catch(e){console.warn(e);if(e.message==='pin'){SYNC.busy=false;SYNC.timer=-1;onPinRejected();return}setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}
+  finally{SYNC.busy=false}}
+const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!$('.ov')||!!$('.lb')};
+async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');
+  try{const j=await apiGet('action=all');const data=j.data||{};
+    if(!Object.keys(data).length){SYNC.busy=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
+    const syn={};for(const c in data)for(const id in data[c])syn[c+'\u0001'+id]=JSON.stringify(data[c][id]);
+    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
+    if(JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
+  catch(e){console.warn(e);setSync('offline')}finally{SYNC.busy=false}}
+async function checkRemote(){if(!cloudOn()||SYNC.busy||SYNC.timer||document.hidden)return;
+  try{const j=await apiGet('action=rev');if(j.rev!==SYNC.rev)await pullNow();else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
+async function startSync(){if(!cloudOn()){setSync('local');return}loadSynced();
+  if(Object.keys(SYNC.synced).length){await pushNow()}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
+  await pullNow()}
+setInterval(checkRemote,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote()});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(SYNC.needRender&&!typing()){SYNC.needRender=false;render()}},400));
+window.addEventListener('online',()=>{if(cloudOn()){pushNow().then(checkRemote)}});
 const mById=id=>S.members.find(m=>m.id===id);
 const mName=id=>mById(id)?.name??'(삭제됨)';
 const mDama=id=>num(mById(id)?.dama,0);
@@ -561,7 +648,7 @@ function renderRank(){
     h+=`<div class="podium">${order.map(r=>`<button class="pod ${r.rank===1?'p1':''}" data-id="${esc(r.id)}"><div class="md">${medal[r.rank-1]||'🎖️'}</div><div class="nm">${esc(r.name)}</div><div class="small muted">${r.rank}위 · ${r.dama}</div><div class="sc">${r.total}<span class="small">점</span></div></button>`).join('')}</div>`}
   const ex=rows.filter(r=>!r.rank);
   const rowH=r=>`<button class="rrow" data-id="${esc(r.id)}"><span class="rnum ${r.rank&&r.rank<=3?'n'+r.rank:''}">${r.rank||'–'}</span>
-    <span class="grow"><span class="b">${esc(r.name)}</span> <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
+    <span class="grow"><span class="b">${esc(r.name)}</span>${mById(r.id)?.kind==='준'?' <span class="pill blue">준회원</span>':''} <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
     <span class="rtot">${r.total}<small>점</small></span></button>`;
   h+=`<div class="rlist">${rows.filter(r=>r.rank).map(rowH).join('')}</div>`;
   if(ex.length)h+=`<p class="small muted" style="margin:14px 4px 6px">순위 제외 · 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${ex.map(rowH).join('')}</div>`;
@@ -697,6 +784,30 @@ function scheduleDialog(y){
      actions:[{label:'취소',cls:'ghost'},{label:'저장',fn:ov=>{sc.time=$('#scTime',ov).value.trim();sc.note=$('#scNote',ov).value.trim();sc.flash=sc.flash.filter(Boolean).sort();
        S.schedules[y]=sc;if($('#scSeason',ov)?.checked)S.season=+y;save();render();toast('일정을 저장했어요')}}]})}
 
+/* ============ 카톡 공유 ============ */
+async function shareText(text,title){
+  try{if(navigator.share){await navigator.share({title:title||S.clubName,text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  copyText(text)}
+const nmD=id=>`${mName(id)}(${mDama(id)})`;
+function meetHead(D){const meta=D.kind?{kind:D.kind,round:D.round}:autoMeta(D.date,D.editingId);
+  return `🎱 ${S.clubName} · ${fmtDate(D.date)} ${meta.kind==='flash'?'번개 모임':meta.round+'라운드 '+KIND[meta.kind]}${isDouble(D)?' 🔥'+S.rules.doubleMult+'배':''}`}
+function roundText(D,ri){const rd=D.rounds[ri];const ps=roundPlayers(rd);
+  let t=`${meetHead(D)}\n[${ri+1}경기 대진표] ${ps.length}명\n`;
+  rd.tables.forEach((tb,ti)=>{t+=`\n▶ ${ti+1}번 테이블 · ${tb.type==='team'?'2:2 겐페이':'개인전'}${tb.tag?' ('+tb.tag.replace('앞 경기 ','')+')':''}\n`;
+    if(tb.type==='team'){const sm=a=>a.reduce((x,i)=>x+mDama(i),0);
+      t+=`  A팀 ${tb.A.map(nmD).join(' · ')} = ${sm(tb.A)}${tb.win==='A'?' 🏆승':''}\n  B팀 ${tb.B.map(nmD).join(' · ')} = ${sm(tb.B)}${tb.win==='B'?' 🏆승':''}\n`}
+    else{const o=tb.order||[];t+=o.length===tb.players.length?'  '+o.map((id,i)=>`${i+1}등 ${nmD(id)}`).join(' · ')+'\n':'  '+tb.players.map(nmD).join(' · ')+'\n'}});
+  const rest=D.attendees.filter(id=>!ps.includes(id));if(rest.length)t+=`\n쉬는 사람: ${rest.map(mName).join(', ')}\n`;
+  const sc=schedOf(String(D.date).slice(0,4));if(S.venue)t+=`\n📍 ${S.venue.name}${sc&&sc.time?' · '+sc.time:''}`;
+  return t.trim()}
+function todayText(D){const meta=D.kind?{kind:D.kind,round:D.round||1}:autoMeta(D.date,D.editingId);
+  const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},S.rules,meta.round||1);
+  const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
+  let t=`${meetHead(D)}\n[오늘 경기 결과] 참석 ${D.attendees.length}명\n\n`;
+  list.forEach((x,i)=>{t+=`${i+1}. ${mName(x.id)} ${fmtP(x.p)}점 (${x.detail.map(d=>d.rank).join('/')||'-'})\n`});
+  if(meta.kind==='flash')t+='\n※ 번개 모임은 친선 경기로 승점 미반영';
+  return t.trim()}
+
 /* ============ 2. 오늘 모임 ============ */
 let swapRound=-1,swapSel=null,attOpen=false;
 function ensureDraft(){if(!S.draft){const ms=sortedMeetings();
@@ -720,7 +831,7 @@ function renderToday(){
   else{h+=`<div class="row between" style="margin-bottom:10px"><div class="row" style="gap:6px"><button class="btn ghost sm" id="allOn">전체 참석</button><button class="btn ghost sm" id="allOff">선택 해제</button></div>
     <span class="b" style="color:var(--felt);font-size:calc(18px*var(--fs))">${n}<span class="small muted"> / ${act.length}명</span></span></div>
     ${started?'<p class="small muted" style="margin:-4px 0 10px">늦게 온 회원을 추가하면 다음 경기부터 들어가요. 이미 경기한 사람은 여기서 뺄 수 없어요.</p>':''}
-    ${act.length?`<div class="grid3">${act.slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko')).map(m=>{const on=D.attendees.includes(m.id);return`<button class="mem ${on?'on':''}" data-att="${esc(m.id)}"><span class="ck">${on?'✓':''}</span><span class="n">${esc(m.name)}</span><span class="d">${esc(m.dama)}</span></button>`}).join('')}</div>`:'<div class="empty">⚙️ 설정에서 회원을 먼저 등록해 주세요.</div>'}
+    ${act.length?`<div class="grid3">${act.slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko')).map(m=>{const on=D.attendees.includes(m.id);return`<button class="mem ${on?'on':''}" data-att="${esc(m.id)}"><span class="ck">${on?'✓':''}</span><span class="n">${esc(m.name)}${m.kind==='준'?'<small style="color:var(--blue);font-weight:700"> 준</small>':''}</span><span class="d">${esc(m.dama)}</span></button>`}).join('')}</div>`:'<div class="empty">⚙️ 설정에서 회원을 먼저 등록해 주세요.</div>'}
     ${started?`<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="btnSplit">1경기 처음부터 다시 짜기</button><button class="btn grow" id="btnAttDone">참석자 수정 완료</button></div></div>`:
     `${n>=2?`<hr class="sep"><label class="f">1경기 테이블 구성 (${n}명)</label><div class="row wrap" style="gap:6px">${comps.length?comps.map((c,i)=>`<button class="chip ${i===D.comp?'on':''}" data-comp="${i}">${compLabel(c)}</button>`).join(''):'<span class="small muted">이 인원으로는 테이블을 만들 수 없어요</span>'}</div>`:''}
     <button class="btn lg block ${D.pending1?'line':''}" id="btnSplit" style="margin-top:14px" ${comps.length?'':'disabled'}>🎱 ${D.pending1?'1경기 다시 나누기':'1경기 다마수 균형 팀 나누기'}</button>${D.pending1?'<p class="small muted" style="margin:8px 0 0;text-align:center">아래 미리보기를 확인하고 [1경기 대진 확정]을 눌러 주세요 ↓</p>':''}</div>`}`}
@@ -735,7 +846,7 @@ function renderToday(){
       const mlabel=ri===0?'다마수 균형':(METHODS[rd.method]?.name||'');
       h+=`<div class="card" id="round-${ri}" style="${done?'':'border:2px solid var(--felt-m)'}"><div class="row between" style="gap:6px"><h2>🎱 ${ri+1}경기 ${fr?'<span class="pill gray">친선</span>':''}</h2><span class="pill ${done?'':'gold'}">${done?'✓ 결과 입력 완료':'결과 입력 중'}</span></div>
         <p class="sub" style="margin:2px 0 10px">${roundPlayers(rd).length}명 · ${esc(mlabel)}${fr?' · 점수 미반영':''}</p>
-        <div class="row wrap" style="gap:6px;margin-bottom:10px"><button class="btn ${swapRound===ri?'':'ghost'} sm" data-swap="${ri}" style="${swapRound===ri?'background:var(--blue)':''}">${swapRound===ri?'✓ 바꾸기 끝':'↔ 자리 바꾸기'}</button><button class="btn line sm" data-reshuffle="${ri}">🔄 다시 짜기</button>${ri>0?`<button class="btn danger sm" data-delround="${ri}">삭제</button>`:''}</div>
+        <div class="row wrap" style="gap:6px;margin-bottom:10px"><button class="btn ${swapRound===ri?'':'ghost'} sm" data-swap="${ri}" style="${swapRound===ri?'background:var(--blue)':''}">${swapRound===ri?'✓ 바꾸기 끝':'↔ 자리 바꾸기'}</button><button class="btn sm" data-share="${ri}" style="background:#fee500;color:#191919">💬 카톡 공유</button><button class="btn line sm" data-reshuffle="${ri}">🔄 다시 짜기</button>${ri>0?`<button class="btn danger sm" data-delround="${ri}">삭제</button>`:''}</div>
         ${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 다른 테이블끼리도 바꿀 수 있어요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}
         ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}</div>`});
     // 다음 경기 패널
@@ -762,7 +873,8 @@ function renderToday(){
     h+=`<div class="card"><h2>🧮 오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${S.rules.noGame}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
       <table class="t"><tr><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map(x=>`<tr><td class="b">${esc(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
       ${allDone?'':`<p class="small" style="color:#b7791f;margin:10px 0 0">⚠️ 결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${S.rules.noGame}점)으로 계산돼요.</p>`}
-      <button class="btn lg block" id="btnSaveMeeting" style="margin-top:12px">✅ ${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
+      <button class="btn block" id="btnShareToday" style="margin-top:12px;background:#fee500;color:#191919">💬 오늘 결과 카톡 공유</button>
+      <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">✅ ${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
   el.innerHTML=h;bindToday()}
 let previewCache=null;
 function statLine(st){const a=[];if(st.teams)a.push(`겐페이 ${st.teams}`);if(st.solos)a.push(`개인전 ${st.solos}`);
@@ -820,7 +932,7 @@ function bindToday(){
   const goP1=()=>setTimeout(()=>$('#pending1')?.scrollIntoView({behavior:'smooth',block:'start'}),60);
   $('#btnP1Again')?.addEventListener('click',()=>{const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[]);save();renderToday();setTimeout(()=>$('#pending1')?.scrollIntoView({block:'start'}),0);toast('다른 조합을 보여드려요')});
   $('#btnP1Ok')?.addEventListener('click',()=>{D.rounds=[{tables:clone(D.pending1),method:'first'}];D.pending1=null;D.cur=0;previewCache=null;D.nextOut=[];attOpen=false;swapRound=-1;swapSel=null;save();renderToday();
-    toast('1경기 대진 확정!');setTimeout(()=>$('#round-0')?.scrollIntoView({behavior:'smooth',block:'start'}),60)});
+    toast('1경기 대진 확정! [💬 카톡 공유]로 단톡방에 보낼 수 있어요',3200);setTimeout(()=>$('#round-0')?.scrollIntoView({behavior:'smooth',block:'start'}),60)});
   $('#btnSplit')&&($('#btnSplit').onclick=async()=>{
     const has=D.rounds.some(r=>r.tables.some(t=>t.win||(t.order&&t.order.length)));
     if(D.rounds.length&&!(await ask(has?'입력한 경기 결과가 모두 지워지고 1경기부터 새로 편성돼요. 계속할까요?':'대진표를 새로 편성할까요?')))return;
@@ -839,6 +951,8 @@ function bindToday(){
     D.rounds.push({tables:clone(x.tables),method:sel});D.nextOut=[];swapRound=-1;swapSel=null;previewCache=null;save();renderToday();
     const n=D.rounds.length;toast(n>S.rules.gamesPerDay?`${n}경기는 친선 경기예요 (점수 미반영)`:`${n}경기 대진 확정!`);
     setTimeout(()=>$('#round-'+(n-1))?.scrollIntoView({behavior:'smooth',block:'start'}),60)};
+  $$('[data-share]',el).forEach(b=>b.onclick=()=>shareText(roundText(D,+b.dataset.share),`${+b.dataset.share+1}경기 대진표`));
+  $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘 경기 결과'));
   $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);swapRound=-1;previewCache=null;save();renderToday()});
   $$('[data-reshuffle]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.reshuffle;const rd=D.rounds[ri];
     const has=rd.tables.some(t=>t.win||(t.order&&t.order.length));
@@ -944,10 +1058,12 @@ function renderRules(){
     if(idx===0)show();
     $('.doc-h',d).onclick=()=>{body.classList.toggle('hide');$('.tg',d).textContent=body.classList.contains('hide')?'펼치기':'접기';if(!body.classList.contains('hide'))show()};
     $('[data-dl]',d).onclick=()=>downloadKey(f.key,f.name);
-    $('[data-rm]',d).onclick=async()=>{if(!(await ask(`'${f.name}' 문서를 삭제할까요?`,'삭제',true)))return;await blobs.del(f.key);S.ruleFiles=S.ruleFiles.filter(x=>x.key!==f.key);save();renderRules()}})}
+    $('[data-rm]',d).onclick=async()=>{if(!(await ask(`'${f.name}' 문서를 삭제할까요?`,'삭제',true)))return;await deleteFile(f.key);S.ruleFiles=S.ruleFiles.filter(x=>x.key!==f.key);save();renderRules()}})}
 $('#fileDoc').addEventListener('change',async e=>{
   const files=Array.from(e.target.files||[]);e.target.value='';
-  for(const file of files){try{const key=uid('doc');await putFile(key,file,file.name);S.ruleFiles.push({key,name:file.name,type:file.type,size:file.size,added:todayStr()});save();toast(`'${file.name}' 올림`)}catch(err){toast('저장 실패: 기기 저장 공간을 확인해 주세요')}}
+  for(const file of files){const t=document.createElement('div');t.className='toast';t.textContent=`'${file.name}' 올리는 중…`;$('#toast').appendChild(t);
+    try{const key=await storeFile(file,file.name);S.ruleFiles.push({key,name:file.name,type:file.type,size:file.size,added:todayStr(),created:Date.now()});save();toast(`'${file.name}' 올림`)}
+    catch(err){toast(cloudOn()?'올리기 실패: 인터넷 연결을 확인해 주세요':'저장 실패: 기기 저장 공간을 확인해 주세요')}finally{t.remove()}}
   renderRules()});
 async function saveBlob(blob,name){
   try{if(window.claude&&typeof window.claude.use==='function'){const dl=await window.claude.use('downloads');
@@ -974,7 +1090,7 @@ function loadLib(name,check){if(libP[name])return libP[name];if(check())return P
 const fail=(stage,f,msg)=>{stage.innerHTML=`<div class="txt">${esc(msg)}<br><br><span class="small muted">[⬇️ 원본 저장]으로 내려받아 볼 수 있어요.</span></div>`};
 async function renderDoc(f,stage){
   stage.innerHTML='<div class="small muted"><span class="spin"></span> 문서를 펼치는 중…</div>';
-  const v=await blobs.get(f.key);if(!v){fail(stage,f,'파일을 찾을 수 없어요.');return}
+  const v=await getFileRec(f.key);if(!v){fail(stage,f,'파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');return}
   const k=kindOf(f.name,f.type);const buf=v.buf;
   try{
     if(k.ext==='pdf')await renderPdf(buf,stage);
@@ -1088,7 +1204,7 @@ function albumDialog(a){
   modal(isNew?'새 앨범':'앨범 수정',`<div class="field"><label class="f">날짜</label><input type="date" id="alDate" value="${esc(a?a.date:todayStr())}"></div>
     <div class="field"><label class="f">메모 (선택)</label><input id="alMemo" maxlength="80" placeholder="예: 정기모임 3회차, 송년회" value="${esc(a?.memo||'')}"></div>
     ${isNew?'<p class="small muted" style="margin:0">[사진 고르기]를 누르면 여러 장을 한 번에 올릴 수 있어요. 큰 사진은 자동으로 줄여서 저장해요.</p>':''}`,
-    {actions:[...(isNew?[]:[{label:'앨범 삭제',cls:'danger',fn:async()=>{if(!(await ask('이 앨범과 사진을 모두 삭제할까요?','삭제',true)))return false;for(const p of a.photos){await blobs.del(p.full);await blobs.del(p.thumb)}S.albums=S.albums.filter(x=>x.id!==a.id);save();renderAlbum()}}]),
+    {actions:[...(isNew?[]:[{label:'앨범 삭제',cls:'danger',fn:async()=>{if(!(await ask('이 앨범과 사진을 모두 삭제할까요?','삭제',true)))return false;for(const p of a.photos){await deleteFile(p.full);await deleteFile(p.thumb)}S.albums=S.albums.filter(x=>x.id!==a.id);save();renderAlbum()}}]),
       {label:'취소',cls:'ghost'},{label:isNew?'사진 고르기':'저장',fn:ov=>{const date=$('#alDate',ov).value||todayStr(),memo=$('#alMemo',ov).value.trim();
         if(isNew){const n={id:uid('a'),date,memo,photos:[],created:Date.now()};pickPhotos(n,true)}else{a.date=date;a.memo=memo;save();renderAlbum()}}}]})}
 function pickPhotos(album,isNew){
@@ -1096,7 +1212,7 @@ function pickPhotos(album,isNew){
   inp.onchange=async()=>{const files=Array.from(inp.files||[]);inp.remove();if(!files.length)return;
     const t=document.createElement('div');t.className='toast';$('#toast').appendChild(t);let ok=0;
     for(let i=0;i<files.length;i++){t.textContent=`사진 저장 중… ${i+1}/${files.length}`;
-      try{const full=await resizeImage(files[i],1600,.85),thumb=await resizeImage(files[i],420,.8);const p={full:uid('pf'),thumb:uid('pt')};await putFile(p.full,full,files[i].name);await putFile(p.thumb,thumb);album.photos.push(p);ok++}catch(e){console.warn(e)}}
+      try{const full=await resizeImage(files[i],1600,.85),thumb=await resizeImage(files[i],420,.8);const p={full:await storeFile(full,files[i].name),thumb:await storeFile(thumb,'thumb_'+files[i].name)};album.photos.push(p);ok++}catch(e){console.warn(e)}}
     t.remove();if(isNew&&ok)S.albums.push(album);save();renderAlbum();toast(ok?`사진 ${ok}장을 저장했어요`:'사진을 읽지 못했어요 (다른 형식으로 시도해 주세요)')};
   inp.click()}
 function resizeImage(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();
@@ -1116,7 +1232,7 @@ function lightbox(aid,idx){
   lb.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a;
     if(k==='x')close();else if(k==='prev'){idx--;show()}else if(k==='next'){idx++;show()}
     else if(k==='dl')downloadKey(a.photos[idx].full,`${a.date}_${idx+1}.jpg`);
-    else if(k==='rm'){if(!(await ask('이 사진을 삭제할까요?','삭제',true)))return;const p=a.photos.splice(idx,1)[0];await blobs.del(p.full);await blobs.del(p.thumb);save();renderAlbum();if(!a.photos.length)close();else show()}});
+    else if(k==='rm'){if(!(await ask('이 사진을 삭제할까요?','삭제',true)))return;const p=a.photos.splice(idx,1)[0];await deleteFile(p.full);await deleteFile(p.thumb);save();renderAlbum();if(!a.photos.length)close();else show()}});
   let sx=null;$('.lb-img',lb).addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
   $('.lb-img',lb).addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>45){idx+=dx<0?1:-1;show()}sx=null});
   show()}
@@ -1126,6 +1242,13 @@ function renderSettings(){
   const el=$('#v-settings');const R=S.rules;
   const act=activeMembers().slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko'));const gone=S.members.filter(m=>m.removed);
   el.innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn ghost sm" id="btnBack">‹ 돌아가기</button></div>
+  <div class="card"><h2>☁️ 공용 저장소</h2><p class="sub">${cloudOn()?'연결됨 · 링크가 있는 회원 누구나 같은 데이터를 보고 고칠 수 있어요':'연결 안 됨 · 지금은 이 기기에만 저장돼요'}</p>
+    <div class="field"><label class="f">저장소 주소 (구글 Apps Script 웹앱 URL)</label><input id="apiUrl" inputmode="url" value="${esc(API)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="row" style="gap:8px"><button class="btn ghost grow" id="apiPull" ${cloudOn()?'':'disabled'}>지금 새로고침</button><button class="btn grow" id="apiSave">주소 저장</button></div>
+    ${cloudOn()?`<p class="small muted" style="margin:8px 0 0">상태: ${({ok:'☁️ 맞춰져 있음',view:'👀 보기 전용',locked:'🔒 비밀번호 필요',saving:'⏳ 저장 중',offline:'⚠️ 연결 안 됨',loading:'⏳ 불러오는 중'})[SYNC.state]||''} · 15초마다 다른 회원의 변경을 확인해요</p>`:''}</div>
+  ${cloudOn()?`<div class="card"><h2>🔑 모임 비밀번호</h2>
+    <p class="sub">${SYNC.hasPin?(pinKnownOk()?'✅ 이 휴대폰은 수정할 수 있어요':'👀 이 휴대폰은 보기 전용이에요 · 비밀번호를 넣으면 수정할 수 있어요'):'⚠️ 아직 비밀번호가 없어서 링크를 아는 누구나 수정할 수 있어요. 지금 정해 주세요.'}</p>
+    <div class="row wrap" style="gap:8px">${SYNC.hasPin?`${pinKnownOk()?'':'<button class="btn grow" id="pinEnter">비밀번호 입력</button>'}<button class="btn ghost grow" id="pinChange">비밀번호 바꾸기</button>${pinKnownOk()?'<button class="btn ghost grow" id="pinForget">이 휴대폰 잠그기</button>':''}`:'<button class="btn grow" id="pinChange">비밀번호 정하기</button>'}</div></div>`:''}
   <div class="card"><div class="row between"><h2>🔠 글씨 크기</h2><button class="btn ghost sm" id="sFont">바꾸기</button></div><p class="sub" style="margin:4px 0 0">위쪽의 '가가' 버튼으로도 바꿀 수 있어요</p></div>
   <div class="card"><h2>🏷 모임 정보</h2><p class="sub">모임 이름은 언제든 바꿀 수 있어요</p>
     <div class="field"><label class="f">모임 이름</label><input id="sClub" maxlength="30" value="${esc(S.clubName)}"></div>
@@ -1135,8 +1258,8 @@ function renderSettings(){
 
   <div class="card"><h2>👥 회원 명단 · 다마수 (${act.length}명)</h2><p class="sub">이름과 다마수를 바로 고치면 자동 저장돼요</p>
     <div class="row" style="gap:6px;margin-bottom:8px"><input id="nName" placeholder="이름" style="flex:1.4"><input id="nDama" type="number" inputmode="numeric" placeholder="다마수" style="flex:.8"><button class="btn dark" id="btnAddMem" style="flex:none">추가</button></div>
-    <div class="mrow small muted" style="border:0;padding-bottom:0"><span style="flex:1.4">이름</span><span style="flex:.8;text-align:right">다마수</span><span style="flex:.6;text-align:center">합류회차</span><span style="width:52px"></span></div>
-    <div id="memList">${act.map(m=>`<div class="mrow"><input class="nm" data-mn="${m.id}" value="${esc(m.name)}" maxlength="12"><input class="dm" data-md="${m.id}" type="number" inputmode="numeric" value="${esc(m.dama)}"><input data-mj="${m.id}" type="number" inputmode="numeric" min="1" value="${esc(m.joinRound||1)}" style="flex:.6;text-align:center;padding:8px 4px${isExcluded(m)?';border-color:#f5b5b1;color:var(--red)':''}"><button class="btn danger sm" data-mrm="${m.id}" style="width:52px;padding:0">삭제</button></div>`).join('')||'<div class="empty">회원이 없어요</div>'}</div>
+    <div class="mrow small muted" style="border:0;padding-bottom:0"><span style="flex:1.4">이름</span><span style="flex:.8;text-align:right">다마수</span><span style="width:38px;text-align:center">구분</span><span style="flex:.6;text-align:center">합류</span><span style="width:52px"></span></div>
+    <div id="memList">${act.map(m=>`<div class="mrow"><input class="nm" data-mn="${m.id}" value="${esc(m.name)}" maxlength="12"><input class="dm" data-md="${m.id}" type="number" inputmode="numeric" value="${esc(m.dama)}"><button class="chip ${m.kind==='준'?'':'on'}" data-mk="${m.id}" style="flex:none;padding:5px 8px">${m.kind==='준'?'준':'정'}</button><input data-mj="${m.id}" type="number" inputmode="numeric" min="1" value="${esc(m.joinRound||1)}" style="flex:.6;text-align:center;padding:8px 4px${isExcluded(m)?';border-color:#f5b5b1;color:var(--red)':''}"><button class="btn danger sm" data-mrm="${m.id}" style="width:52px;padding:0">삭제</button></div>`).join('')||'<div class="empty">회원이 없어요</div>'}</div>
     <p class="small muted" style="margin:8px 0 0">합류회차: 처음부터 함께한 회원은 1. 중간에 들어온 회원은 첫 참여 회차를 넣으면 그 전 회차 점수가 자동으로 채워지고, ${S.rules.excludeAfter}회차 이후 합류면 최종 순위에서 빠져요(빨간색).</p>
     ${gone.length?`<details style="margin-top:10px"><summary class="small muted">탈퇴(삭제) 회원 ${gone.length}명</summary>${gone.map(m=>`<div class="mrow"><span class="grow">${esc(m.name)} <span class="small muted">${m.dama}</span></span><button class="btn ghost sm" data-mback="${m.id}">복구</button></div>`).join('')}</details>`:''}</div>
 
@@ -1169,14 +1292,15 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-9 · 데이터는 서버로 전송되지 않아요</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-11 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
   const addMem=()=>{const n=$('#nName').value.trim(),d=num($('#nDama').value,NaN);if(!n){toast('이름을 입력해 주세요');return}if(!Number.isFinite(d)){toast('다마수를 숫자로 입력해 주세요');return}
-    S.members.push({id:uid('m'),name:n,dama:d,joinRound:buildSummary().dates.length+1});save();renderSettings();toast(`${n} 님을 추가했어요`);setTimeout(()=>$('#nName')?.focus(),50)};
+    S.members.push({id:uid('m'),name:n,dama:d,joinRound:buildSummary().dates.length+1,created:Date.now()});save();renderSettings();toast(`${n} 님을 추가했어요`);setTimeout(()=>$('#nName')?.focus(),50)};
   $('#btnAddMem').onclick=addMem;$('#nDama').onkeydown=e=>{if(e.key==='Enter')addMem()};
   $$('[data-mn]',el).forEach(i=>i.onchange=()=>{const m=mById(i.dataset.mn);const v=i.value.trim();if(!v){i.value=m.name;return}m.name=v;save();toast('이름 수정됨')});
+  $$('[data-mk]',el).forEach(b=>b.onclick=()=>{const m=mById(b.dataset.mk);m.kind=m.kind==='준'?'정':'준';save();renderSettings();toast(`${m.name} → ${m.kind}회원`)});
   $$('[data-mj]',el).forEach(i=>i.onchange=()=>{const m=mById(i.dataset.mj);const v=Math.max(1,Math.round(num(i.value,1)));m.joinRound=v;save();renderSettings();toast(`${m.name} 합류 ${v}회차${isExcluded(m)?' · 순위 제외':''}`)});
   $$('[data-md]',el).forEach(i=>i.onchange=()=>{const m=mById(i.dataset.md);const v=num(i.value,NaN);if(!Number.isFinite(v)){i.value=m.dama;return}m.dama=v;save();toast(`${m.name} 다마수 ${v}`)});
   $$('[data-mrm]',el).forEach(b=>b.onclick=async()=>{const m=mById(b.dataset.mrm);const used=S.meetings.some(g=>g.attendees.includes(m.id));
@@ -1192,28 +1316,48 @@ function renderSettings(){
   $('#sRuleReset').onclick=async()=>{if(await ask('점수 규칙을 기본값(겐페이 승5·패3, 불참 판당 1 등)으로 되돌릴까요?')){S.rules=clone(RULE_DEF);save();renderSettings();toast('기본 규칙으로 되돌렸어요')}};
   $('#sSaveRules').onclick=()=>{S.rules=readRules();save();toast('점수 규칙을 저장했어요');showEx()};
   $('#bkData').onclick=()=>exportBackup(false);$('#bkFull').onclick=()=>exportBackup(true);$('#bkImport').onclick=()=>$('#fileImport').click();
-  $('#demo').onclick=makeDemo;$('#sFont').onclick=fontDialog;
+  $('#demo').onclick=makeDemo;
+  $('#pinEnter')?.addEventListener('click',async()=>{if(await askPin())renderSettings()});
+  $('#pinForget')?.addEventListener('click',()=>{PIN='';lsSet('mbclub.pin','');lsSet('mbclub.pinok','0');setSync('ok');renderSettings();toast('이 휴대폰은 이제 보기 전용이에요')});
+  $('#pinChange')?.addEventListener('click',()=>{const first=!SYNC.hasPin;
+    modal(first?'모임 비밀번호 정하기':'모임 비밀번호 바꾸기',`${first?'':'<div class="field"><label class="f">지금 비밀번호</label><input id="pc0" type="password" inputmode="numeric" maxlength="8"></div>'}
+      <div class="field"><label class="f">새 비밀번호 (숫자 4~8자리)</label><input id="pc1" type="password" inputmode="numeric" maxlength="8"></div>
+      <div class="field"><label class="f">새 비밀번호 한 번 더</label><input id="pc2" type="password" inputmode="numeric" maxlength="8"></div>
+      <p class="small muted" style="margin:0">정한 비밀번호는 모임 단톡방에 알려 주세요. 회원마다 처음 수정할 때 한 번만 넣으면 돼요.</p>`,
+      {actions:[{label:'취소',cls:'ghost'},{label:'저장',fn:async ov=>{const cur=first?'':$('#pc0',ov).value.trim(),a=$('#pc1',ov).value.trim(),b=$('#pc2',ov).value.trim();
+        if(!/^[0-9]{4,8}$/.test(a)){toast('숫자 4~8자리로 정해 주세요');return false}if(a!==b){toast('두 번 넣은 비밀번호가 달라요');return false}
+        try{const old=PIN;if(!first)PIN=cur;await apiPost({action:'setpin',newPin:a});PIN=a;lsSet('mbclub.pin',a);lsSet('mbclub.pinok','1');SYNC.hasPin=true;setSync('ok');renderSettings();toast('모임 비밀번호를 저장했어요')}
+        catch(e){PIN=lsGet('mbclub.pin')||'';toast(e.message==='pin'?'지금 비밀번호가 맞지 않아요':'저장하지 못했어요: '+e.message);return false}}}]})});
+  $('#apiPull').onclick=async()=>{await pushNow();SYNC.rev=-2;await pullNow();toast('최신 데이터를 불러왔어요');renderSettings()};
+  $('#apiSave').onclick=async()=>{let u=$('#apiUrl').value.trim();if(u&&!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(u)){toast('https:// 로 시작하는 주소를 넣어 주세요');return}
+    if(u===API){toast('바뀐 게 없어요');return}
+    if(u&&!(await ask('이 저장소에 연결할까요?\n저장소에 데이터가 있으면 그 데이터로 바뀌고, 비어 있으면 이 휴대폰 데이터가 올라가요.','연결')))return;
+    API=u;lsSet('mbclub.api',u);SYNC.synced={};SYNC.rev=-1;persistSynced();await startSync();renderSettings();toast(u?'공용 저장소에 연결했어요':'이 기기에만 저장해요')};$('#sFont').onclick=fontDialog;
   $('#vSave').onclick=()=>{S.venue={name:$('#vName').value.trim(),addr:$('#vAddr').value.trim(),near:$('#vNear').value.trim(),search:$('#vSearch').value.trim(),
     parking:$('#vPark').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],addr:a[1]||'',info:a[2]||''}))};save();toast('장소를 저장했어요')};
   $('#vReset').onclick=async()=>{if(await ask('모임 장소를 기본값(123당구클럽)으로 되돌릴까요?')){S.venue=clone(VENUE_DEF);save();renderSettings()}};
   (async()=>{const u=$('#stUsage');if(!u)return;try{const e=await navigator.storage.estimate();const per=navigator.storage.persisted?await navigator.storage.persisted():false;
     const nPh=S.albums.reduce((a,x)=>a+x.photos.length,0);
     u.innerHTML=`사용 중 <b>${fmtSize(e.usage||0)}</b> / 쓸 수 있는 공간 약 ${fmtSize(e.quota||0)} · 사진 ${nPh}장 · 문서 ${S.ruleFiles.length}개<br>${per?'✅ 보호된 저장소 (브라우저가 임의로 지우지 않아요)':'⚠️ 아이폰은 홈 화면에 추가해서 쓰는 게 안전해요'}`}catch(err){u.textContent='이 브라우저는 저장 공간 정보를 알려주지 않아요'}})();
-  $('#reset').onclick=async()=>{if(!(await ask('회원·점수·회칙·사진을 모두 지우고 처음 상태로 돌릴까요?\n되돌릴 수 없어요. 먼저 백업을 권해요.','모두 지우기',true)))return;
-    await blobs.clear();urlCache.clear();S=defaultState();save();go('rank');toast('초기화했어요')}}
+  $('#reset').onclick=async()=>{if(!(await ask(cloudOn()?'⚠️ 공용 저장소의 모든 데이터(회원·점수·일정·회칙·앨범 목록)가 모든 회원에게서 지워져요.\n정말 처음 상태로 돌릴까요? 먼저 백업을 꼭 하세요.':'회원·점수·회칙·사진을 모두 지우고 처음 상태로 돌릴까요?\n되돌릴 수 없어요. 먼저 백업을 권해요.','모두 지우기',true)))return;
+    await blobs.clear();urlCache.clear();S=defaultState();S.members.forEach(m=>m.created=Date.now()+Math.random());save();go('rank');toast('초기화했어요')}}
 let prevView='rank';
 async function exportBackup(full){
   const data={app:'mbclub',v:1,exported:new Date().toISOString(),state:S,files:{}};
   if(full){const t=document.createElement('div');t.className='toast';t.textContent='백업 파일 만드는 중…';$('#toast').appendChild(t);
     const keys=[...S.ruleFiles.map(f=>f.key),...S.albums.flatMap(a=>a.photos.flatMap(p=>[p.full,p.thumb]))];
-    for(const k of keys){const v=await blobs.get(k);if(v)data.files[k]={type:v.type,name:v.name,b64:b64u(new Uint8Array(v.buf))}}t.remove()}
+    for(const k of keys){const v=await getFileRec(k);if(v)data.files[k]={type:v.type,name:v.name,b64:b64u(new Uint8Array(v.buf))}}t.remove()}
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
   if(await saveBlob(blob,`${S.clubName.replace(/[^\p{L}\p{N} _-]/gu,'')}_백업_${todayStr()}${full?'_전체':''}.json`))toast('백업 파일을 저장했어요')}
 $('#fileImport').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const data=JSON.parse(await f.text());if(data.app!=='mbclub'||!data.state)throw 0;
     if(!(await ask('지금 기기의 데이터를 백업 파일 내용으로 바꿀까요?','불러오기')))return;
-    const fk=Object.keys(data.files||{});if(fk.length){await blobs.clear();urlCache.clear();for(const k of fk){const x=data.files[k];await blobs.put(k,{type:x.type,name:x.name,buf:b64uDec(x.b64).buffer})}}
-    S=data.state;load2();save();go('rank');toast(fk.length?'사진·문서까지 불러왔어요':'점수·회원 데이터를 불러왔어요 (사진·문서는 이 기기 것을 유지)',3000)}
+    const fk=Object.keys(data.files||{});const st=data.state;
+    if(fk.length){urlCache.clear();const map={};
+      for(const k of fk){const x=data.files[k];const blob=new Blob([b64uDec(x.b64)],{type:x.type||''});
+        if(cloudOn()){try{map[k]=await storeFile(blob,x.name||'file')}catch(e){map[k]=k}}else{await blobs.put(k,{type:x.type,name:x.name,buf:await blob.arrayBuffer()});map[k]=k}}
+      (st.ruleFiles||[]).forEach(f=>{f.key=map[f.key]||f.key});(st.albums||[]).forEach(a=>a.photos.forEach(p=>{p.full=map[p.full]||p.full;p.thumb=map[p.thumb]||p.thumb}))}
+    S=st;load2();save();go('rank');toast(fk.length?'사진·문서까지 불러왔어요':'점수·회원 데이터를 불러왔어요 (사진·문서는 이 기기 것을 유지)',3000)}
   catch(err){toast('백업 파일을 읽지 못했어요')}});
 function load2(){migrate()}
 async function makeDemo(){
@@ -1239,6 +1383,7 @@ applyFont(lsGet('mbclub.fs')||1);
 
 /* ============ 시작 ============ */
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v)});
+$('#syncBadge').onclick=async()=>{if(SYNC.state==='view'||SYNC.state==='locked'){if(await askPin())setSync('ok');return}toast($('#syncBadge').title||'');await pushNow();await checkRemote()};
 $('#btnSettings').onclick=()=>{if(VIEWER)return;if(VIEW!=='settings')prevView=VIEW;go('settings')};
 async function boot(){
   load();
@@ -1248,7 +1393,7 @@ async function boot(){
       $('#btnSettings').classList.add('hide');$$('#tabs button').forEach(b=>{if(['today','album'].includes(b.dataset.v))b.classList.add('hide')});
       }
     catch(e){toast(e.message==='old'?'이 휴대폰 브라우저가 오래돼 공유 링크를 열 수 없어요. 최신 버전으로 업데이트해 주세요.':'공유 링크가 손상됐어요',4000);VIEWER=null}}
-  go('rank')}
+  go('rank');if(!VIEWER)startSync()}
 boot();
 </script>
 </body>

@@ -1,0 +1,2 @@
+{"name":"MB당스클럽","short_name":"MB당스클럽","start_url":"./","scope":"./","display":"standalone","background_color":"#eef1ef","theme_color":"#0b3d2e","lang":"ko",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

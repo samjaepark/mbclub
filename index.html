@@ -152,10 +152,16 @@ body.fs-xl .teams{grid-template-columns:1fr}body.fs-xl .vs{justify-self:center;p
 .prog{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:10px 0 4px}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,#f6d860,#5fd39b);border-radius:99px}
 .podium{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:8px;align-items:end;margin:4px 0 12px}
-.pod{background:#fff;border-radius:16px;padding:12px 6px;text-align:center;border:1px solid #e6ebe8}
-.pod.p1{background:linear-gradient(180deg,#fff9e6,#fff);border:1.5px solid #f2d27a;padding-top:16px;padding-bottom:16px}
+.pod{background:#fff;border-radius:16px;padding:12px 6px;text-align:center;border:1px solid #e6ebe8;min-width:0}
+.pod.p1{background:linear-gradient(180deg,#fff4cc,#fffdf5);border:2px solid #e8bf3c;padding-top:18px;padding-bottom:18px}
+.pod.p2{background:linear-gradient(180deg,#eef1f5,#fbfcfd);border:2px solid #b7c0cc}
+.pod.p3{background:linear-gradient(180deg,#f8e9dc,#fffaf6);border:2px solid #d19a6a}
+.pod.pod-empty{visibility:hidden}
+.pod .rk-l{font-size:calc(12px*var(--fs));font-weight:800;margin-top:4px}
+.pod.p1 .rk-l{color:#9a7400}.pod.p2 .rk-l{color:#5f6b7a}.pod.p3 .rk-l{color:#99582a}
+.pod button.nm{display:block;width:100%}
 .pod .md{font-size:calc(26px*var(--fs));line-height:1}
-.pod .nm{font-weight:800;margin-top:6px;font-size:calc(15px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pod .nm{font-weight:800;margin-top:4px;font-size:calc(15px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pod .sc{font-weight:900;color:var(--felt);font-size:calc(20px*var(--fs));margin-top:2px}
 .rlist{background:#fff;border-radius:var(--r);border:1px solid #e6ebe8;overflow:hidden}
 .rrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid #f0f3f1;width:100%;text-align:left}
@@ -513,7 +519,8 @@ function finalizeSummary(sm){
   sm.rows.forEach(r=>{r.total=0;r.attend=0;r.wins=0;r.games=0;r.per.forEach(x=>{if(!x)return;r.total+=x.p;r.attend+=x.a;r.wins+=x.w;r.games+=x.g});r.total=fmtP(r.total)});
   // 동점: 출석 횟수 → 1등(승) 횟수 / 순위 제외 회원은 맨 뒤
   sm.rows.sort((a,b)=>(a.excluded-b.excluded)||b.total-a.total||b.attend-a.attend||b.wins-a.wins||a.name.localeCompare(b.name,'ko'));
-  let prev=null,k=0;sm.rows.forEach(r=>{if(r.excluded){r.rank=null;return}k++;r.rank=(prev&&prev.total===r.total&&prev.attend===r.attend&&prev.wins===r.wins)?prev.rank:k;prev=r});
+  // 공동 순위 다음은 건너뛰지 않음 (1,1,1,2,3…)
+  let prev=null,k=0;sm.rows.forEach(r=>{if(r.excluded){r.rank=null;return}if(!(prev&&prev.total===r.total&&prev.attend===r.attend&&prev.wins===r.wins))k++;r.rank=k;prev=r});
   return sm}
 
 /* ============ 조 편성 ============ */
@@ -717,9 +724,13 @@ function renderRank(){
     <div class="row between" style="margin-top:10px;gap:8px"><span class="small" style="color:#cdeadc">라운드마다 주·부모임 중 높은 점수 반영 · 이름을 누르면 상세</span>
     <div class="row" style="gap:6px;flex:none"><button class="btn gold sm" id="btnKakao">💬 카톡 복사</button>${VIEWER?'':'<button class="btn sm" style="background:rgba(255,255,255,.16)" id="btnShareLink">🔗 공유 링크</button>'}</div></div></div>`;
   if(!rows.length){h+=`<div class="card empty"><span class="big">🎱</span>아직 저장된 모임이 없어요.<br>${VIEWER?'':'[오늘 모임]에서 첫 모임을 진행해 보세요.'}</div>`;el.innerHTML=h;bindRank(sm);return}
-  const medal=['🥇','🥈','🥉'];const top=rows.filter(r=>r.rank).slice(0,3);
-  if(top.length>=3){const order=[top[1],top[0],top[2]];
-    h+=`<div class="podium">${order.map(r=>`<button class="pod ${r.rank===1?'p1':''}" data-id="${esc(r.id)}"><div class="md">${medal[r.rank-1]||'🎖️'}</div><div class="nm">${esc(r.name)}</div><div class="small muted">${r.rank}위 · ${r.dama}</div><div class="sc">${r.total}<span class="small">점</span></div></button>`).join('')}</div>`}
+  const medal=['🥇','🥈','🥉'];const grp=n=>rows.filter(r=>r.rank===n);
+  if(grp(1).length&&sm.dates.length){
+    const pod=n=>{const g=grp(n);if(!g.length)return`<div class="pod pod-empty"></div>`;const shown=g.slice(0,4);
+      return`<div class="pod p${n}"><div class="md">${medal[n-1]}</div><div class="rk-l">${g.length>1?'공동 ':''}${n}위${g.length>1?` · ${g.length}명`:''}</div>
+        ${shown.map(r=>`<button class="nm" data-id="${esc(r.id)}">${esc(r.name)}<span class="small muted"> ${r.dama}</span></button>`).join('')}${g.length>4?`<div class="small muted">외 ${g.length-4}명</div>`:''}
+        <div class="sc">${g[0].total}<span class="small">점</span></div></div>`};
+    h+=`<div class="podium">${pod(2)}${pod(1)}${pod(3)}</div>`}
   const ex=rows.filter(r=>!r.rank);
   const rowH=r=>`<button class="rrow" data-id="${esc(r.id)}"><span class="rnum ${r.rank&&r.rank<=3?'n'+r.rank:''}">${r.rank||'–'}</span>
     <span class="grow"><span class="b">${esc(r.name)}</span>${mById(r.id)?.kind==='준'?' <span class="pill blue">준회원</span>':''} <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
@@ -950,7 +961,7 @@ function renderToday(){
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
     const allDone=D.rounds.slice(0,S.rules.gamesPerDay).every(r=>r.tables.every(t=>tableDone(t)||!valid(t)));
     h+=`<div class="card"><h2>🧮 오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${S.rules.noGame}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
-      <table class="t"><tr><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map(x=>`<tr><td class="b">${esc(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
+      <table class="t"><tr><th>등수</th><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map((x,i)=>`<tr><td>${rankBadge(denseRanks(list.map(y=>y.p))[i])}</td><td class="b">${esc(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
       ${allDone?'':`<p class="small" style="color:#b7791f;margin:10px 0 0">⚠️ 결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${S.rules.noGame}점)으로 계산돼요.</p>`}
       <button class="btn block" id="btnShareToday" style="margin-top:12px;background:#fee500;color:#191919">💬 오늘 결과 카톡 공유</button>
       <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">✅ ${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
@@ -1086,7 +1097,7 @@ function renderHistory(){
   if(VIEWER){const sm=VIEWER;if(!sm.dates.length){el.innerHTML='<div class="card empty">기록이 없어요</div>';return}
     el.innerHTML=sm.dates.map((d,i)=>({d,i})).reverse().map(({d,i})=>{const list=sm.rows.map(r=>({r,x:r.per[i]})).filter(o=>o.x&&o.x.a).sort((a,b)=>b.x.p-a.x.p);
       return`<div class="card"><div class="row between"><h2>${(sm.labels||[])[i]||i+1}라운드 · ${fmtDate(d)}</h2><span class="pill">참석 ${list.length}명</span></div>
-      <table class="t" style="margin-top:8px"><tr><th>회원</th><th class="num">주</th><th class="num">부</th><th class="num">반영</th></tr>${list.map(o=>`<tr><td class="b">${esc(o.r.name)}</td><td class="num">${o.x.m??'-'}</td><td class="num">${o.x.s??'-'}</td><td class="num b">${fmtP(o.x.p)}</td></tr>`).join('')}</table></div>`}).join('');return}
+      <table class="t" style="margin-top:8px"><tr><th>등수</th><th>회원</th><th class="num">주</th><th class="num">부</th><th class="num">반영</th></tr>${list.map((o,i)=>`<tr><td>${rankBadge(denseRanks(list.map(x=>x.x.p))[i])}</td><td class="b">${esc(o.r.name)}</td><td class="num">${o.x.m??'-'}</td><td class="num">${o.x.s??'-'}</td><td class="num b">${fmtP(o.x.p)}</td></tr>`).join('')}</table></div>`}).join('');return}
   const seasons=allSeasons();if(!histYear||!seasons.includes(histYear))histYear=String(S.season);
   const tabs=`<div class="row wrap" style="gap:6px;margin-bottom:8px">${[['list','📅 회차별 기록'],['season','📊 시즌별 통계'],['member','👤 회원별 기록']].map(([k,l])=>`<button class="chip ${histView===k?'on':''}" data-hv="${k}">${l}</button>`).join('')}</div>`;
   const ychips=`<div class="row wrap" style="gap:6px;margin-bottom:10px">${seasons.map(y=>`<button class="chip ${y===histYear?'on':''}" data-hy="${y}" style="padding:4px 10px">${y}년</button>`).join('')}</div>`;
@@ -1098,7 +1109,7 @@ function renderHistory(){
   el.innerHTML=tabs+ychips+`<p class="small muted" style="margin:0 2px 10px">${histYear}년 모임 ${ms.length}회 · 회차를 누르면 대진표와 점수를 볼 수 있어요</p>`+ms.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
     const meta=meetMeta(m);const pts=meetingPoints(m,S.rules,meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).sort((a,b)=>b.p-a.p)[0];
     return`<div class="card" style="padding:0;overflow:hidden"><button class="row between" data-open="${m.id}" style="width:100%;padding:14px 16px;text-align:left">
-      <span><span class="b">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind]}</span> <span class="muted">· ${fmtDate(m.date)}</span>${meta.kind==='flash'?' <span class="pill blue">친선·미반영</span>':(!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:'')}<br><span class="small muted">참석 ${m.attendees.length}명 · ${m.rounds.length}경기${top?` · 최고 ${esc(mName(top.id))} ${fmtP(top.p)}점`:''}</span>${isDouble(m)?' <span class="pill red">2배</span>':''}</span><span class="muted">›</span></button>
+      <span><span class="b">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind]}</span> <span class="muted">· ${fmtDate(m.date)}</span>${meta.kind==='flash'?' <span class="pill blue">친선·미반영</span>':(!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:'')}<br><span class="small muted">참석 ${m.attendees.length}명 · ${m.rounds.length}경기${top?` · 1등 ${m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc).join(', ')} ${fmtP(top.p)}점`:''}</span>${isDouble(m)?' <span class="pill red">2배</span>':''}</span><span class="muted">›</span></button>
       <div class="hide" id="h-${m.id}" style="padding:0 16px 14px">${meetingDetailHTML(m,pts)}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost sm grow" data-edit="${m.id}">✏️ 수정</button><button class="btn danger sm grow" data-del="${m.id}">🗑 삭제</button></div></div></div>`}).join('');
   bindTop();
@@ -1124,7 +1135,7 @@ function seasonStatsHTML(seasons){
         <div><b>${nMain+nSub}</b><span>정기모임</span></div>
         <div><b>${official.length?(att/official.length).toFixed(1):'-'}</b><span>평균 참석</span></div>
         <div><b>${nFlash}</b><span>번개</span></div></div>
-      ${ranked.length?`<div style="margin-top:12px">${ranked.slice(0,3).map(r=>`<div class="row between" style="padding:5px 0;border-top:1px solid #f0f3f1"><span>${md[r.rank-1]||r.rank+'위'} <b>${esc(r.name)}</b></span><span class="b" style="color:var(--felt)">${r.total}점</span></div>`).join('')}</div>`:'<p class="small muted">아직 점수 기록이 없어요</p>'}
+      ${ranked.length?`<div style="margin-top:12px">${ranked.filter(r=>r.rank<=3).map(r=>`<div class="row between" style="padding:5px 0;border-top:1px solid #f0f3f1"><span>${md[r.rank-1]||r.rank+'위'} <b>${esc(r.name)}</b></span><span class="b" style="color:var(--felt)">${r.total}점</span></div>`).join('')}</div>`:'<p class="small muted">아직 점수 기록이 없어요</p>'}
       <table class="t" style="margin-top:8px"><tr><th>최다 출석</th><td>${esc(maxBy('attend'))}</td></tr><tr><th>최다 1등/승</th><td>${esc(maxBy('wins'))}</td></tr><tr><th>참여 회원</th><td>${rows.filter(r=>r.attend).length}명 · 총 참석 ${att}명</td></tr></table>
       <button class="btn line sm block" data-goseason="${y}" style="margin-top:10px">${y} 시즌 전체 순위 보기 ›</button></div>`}).join('')}
 function bindSeasonStats(el){
@@ -1150,12 +1161,15 @@ function memberSeasonsModal(id,seasons){const m=mById(id);if(!m)return;
       <table class="t"><tr><th>라운드</th><th class="num">주</th><th class="num">부</th><th class="num">반영</th></tr>${sm.dates.map((d,i)=>({d,i,x:r.per[i]})).filter(o=>o.x).map(o=>`<tr><td>${sm.labels[o.i]}R <span class="small muted">${fmtShort(o.d)}</span></td><td class="num">${o.x.m??'-'}</td><td class="num">${o.x.s??'-'}</td><td class="num b">${fmtP(o.x.p)}</td></tr>`).join('')}</table></div>`}).join('');
   const dh=Object.entries(m.damaBy||{}).sort().map(([y,d])=>`${y}년 ${d}`).join(' → ');
   modal(`${m.name} · 시즌별 기록`,`<p class="small muted" style="margin-top:0">${m.kind==='준'?'준회원':'정회원'}${m.since?' · '+m.since+'년 가입':''}${dh?' · 다마수 '+esc(dh):''}</p>${blocks||'<div class="empty">기록이 없어요</div>'}`)}
+/* 점수 목록(내림차순) → 공동 순위 (1,1,2,3…) */
+function denseRanks(vals){let k=0,prev=null;return vals.map(v=>{if(prev===null||v!==prev)k++;prev=v;return k})}
+const rankBadge=n=>`<span class="rnum ${n<=3?'n'+n:''}" style="width:24px;height:24px;font-size:12px;display:inline-grid">${n}</span>`;
 function meetingDetailHTML(m,pts){
   let h=m.rounds.map((rd,ri)=>`<div class="small b" style="margin:6px 0 4px;color:var(--felt)">${ri+1}경기${ri>=S.rules.gamesPerDay?' (친선)':''}</div>`+rd.tables.map((t,ti)=>{
     if(t.type==='team'){const nm=a=>a.map(id=>esc(mName(id))+'<span class="muted">('+damaAt(m,id)+')</span>').join('·');return`<div class="small" style="padding:3px 0">${ti+1}번 · <span class="${t.win==='A'?'b':''}">${nm(t.A)}${t.win==='A'?' 🏆':''}</span> vs <span class="${t.win==='B'?'b':''}">${nm(t.B)}${t.win==='B'?' 🏆':''}</span>${t.win?'':' <span class="pill gray">결과 없음</span>'}</div>`}
     const o=t.order||[];return`<div class="small" style="padding:3px 0">${ti+1}번 · ${o.length?o.map((id,i)=>`${i+1}.${esc(mName(id))}`).join(' '):t.players.map(mName).map(esc).join(', ')+' <span class="pill gray">결과 없음</span>'}</div>`}).join('')).join('');
-  const list=Object.entries(pts).filter(([,v])=>v.att).sort((a,b)=>b[1].p-a[1].p);
-  h+=`<table class="t" style="margin-top:10px"><tr><th>회원</th><th class="num">1등/승</th><th class="num">점수</th></tr>${list.map(([id,v])=>`<tr><td class="b">${esc(mName(id))}</td><td class="num">${v.w}</td><td class="num b">${fmtP(v.p)}</td></tr>`).join('')}</table>`;
+  const list=Object.entries(pts).filter(([,v])=>v.att).sort((a,b)=>b[1].p-a[1].p||b[1].w-a[1].w);const rk=denseRanks(list.map(([,v])=>v.p));
+  h+=`<table class="t" style="margin-top:10px"><tr><th>등수</th><th>회원</th><th class="num">1등/승</th><th class="num">점수</th></tr>${list.map(([id,v],i)=>`<tr><td>${rankBadge(rk[i])}</td><td class="b">${esc(mName(id))}</td><td class="num">${v.w}</td><td class="num b">${fmtP(v.p)}</td></tr>`).join('')}</table>`;
   return h}
 
 /* ============ 4. 회칙 ============ */
@@ -1458,7 +1472,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-18 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-19 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

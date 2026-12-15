@@ -199,9 +199,11 @@ table.t td.num,table.t th.num{text-align:right}
 @supports not (aspect-ratio:1/1){.ph-grid button{height:0;padding-bottom:100%}}
 .lb{position:fixed;inset:0;background:#000;z-index:90;display:flex;flex-direction:column}
 .lb-top{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + var(--safe-t)) 12px 10px;color:#fff;gap:8px}
-.lb-img{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:pan-y}
-.lb-img img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none}
-.lb-bot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px calc(12px + var(--safe-b));color:#cfd8d4;font-size:calc(13px*var(--fs));gap:8px}
+.lb-img{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;position:relative}
+.lb-img img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform;cursor:zoom-in}
+.lb-img.zoomed img{cursor:grab}
+.lb-zoom{display:flex;gap:6px;align-items:center}.lb-zoom .zl{min-width:44px;text-align:center;font-size:13px;color:#cfd8d4}
+.lb-bot{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 4px;color:#cfd8d4;font-size:calc(13px*var(--fs));gap:8px}
 .lb .icon-btn{background:rgba(255,255,255,.14)}
 
 /* modal / toast */
@@ -1342,7 +1344,7 @@ function pickPhotos(album,isNew){
   inp.onchange=async()=>{const files=Array.from(inp.files||[]);inp.remove();if(!files.length)return;
     const t=document.createElement('div');t.className='toast';$('#toast').appendChild(t);let ok=0;
     for(let i=0;i<files.length;i++){t.textContent=`사진 저장 중… ${i+1}/${files.length}`;
-      try{const full=await resizeImage(files[i],1600,.85),thumb=await resizeImage(files[i],420,.8);const p={full:await storeFile(full,files[i].name),thumb:await storeFile(thumb,'thumb_'+files[i].name)};album.photos.push(p);ok++}catch(e){console.warn(e)}}
+      try{const full=await resizeImage(files[i],2400,.85),thumb=await resizeImage(files[i],420,.8);const p={full:await storeFile(full,files[i].name),thumb:await storeFile(thumb,'thumb_'+files[i].name)};album.photos.push(p);ok++}catch(e){console.warn(e)}}
     t.remove();if(isNew&&ok)S.albums.push(album);save();renderAlbum();toast(ok?`사진 ${ok}장을 저장했어요`:'사진을 읽지 못했어요 (다른 형식으로 시도해 주세요)')};
   inp.click()}
 function resizeImage(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();
@@ -1354,17 +1356,50 @@ function lightbox(aid,idx){
   const a=S.albums.find(x=>x.id===aid);if(!a||!a.photos.length)return;
   const lb=document.createElement('div');lb.className='lb';
   lb.innerHTML=`<div class="lb-top"><span class="b">${fmtDate(a.date)}</span><span class="row" style="gap:8px"><button class="icon-btn" data-a="dl" aria-label="저장">⬇️</button><button class="icon-btn" data-a="rm" aria-label="삭제">🗑</button><button class="icon-btn" data-a="x" aria-label="닫기">✕</button></span></div>
-    <div class="lb-img"><img alt=""></div><div class="lb-bot"><button class="icon-btn" data-a="prev">‹</button><span class="cnt"></span><button class="icon-btn" data-a="next">›</button></div>`;
+    <div class="lb-img"><img alt="" draggable="false"></div>
+    <div class="lb-bot"><button class="icon-btn" data-a="prev" aria-label="이전 사진">‹</button>
+      <span class="lb-zoom"><button class="icon-btn" data-a="zout" aria-label="축소">－</button><span class="zl">100%</span><button class="icon-btn" data-a="zin" aria-label="확대">＋</button><button class="icon-btn" data-a="zreset" aria-label="원래 크기" style="font-size:14px">⟲</button></span>
+      <button class="icon-btn" data-a="next" aria-label="다음 사진">›</button></div>
+    <div class="cnt" style="text-align:center;color:#cfd8d4;font-size:13px;padding:0 12px calc(10px + var(--safe-b))"></div>`;
   document.body.appendChild(lb);const img=$('img',lb);
-  const show=async()=>{idx=(idx+a.photos.length)%a.photos.length;$('.cnt',lb).textContent=`${idx+1} / ${a.photos.length}${a.memo?' · '+a.memo:''}`;img.src=await fileURL(a.photos[idx].full)};
+  const box=$('.lb-img',lb);let sc=1,tx=0,ty=0;
+  const clampT=()=>{const w=img.offsetWidth,h=img.offsetHeight,bw=box.clientWidth,bh=box.clientHeight;
+    const mx=Math.max(0,(w*sc-bw)/2),my=Math.max(0,(h*sc-bh)/2);tx=Math.min(mx,Math.max(-mx,tx));ty=Math.min(my,Math.max(-my,ty))};
+  const apply=()=>{if(sc<=1.01){sc=1;tx=0;ty=0}clampT();img.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`;box.classList.toggle('zoomed',sc>1);$('.zl',lb).textContent=Math.round(sc*100)+'%'};
+  // (px,py): 확대 중심점 (상자 가운데 기준)
+  const zoomTo=(ns,px=0,py=0)=>{ns=Math.min(6,Math.max(1,ns));const k=ns/sc;tx=px-(px-tx)*k;ty=py-(py-ty)*k;sc=ns;apply()};
+  const rel=(cx,cy)=>{const r=box.getBoundingClientRect();return[cx-r.left-r.width/2,cy-r.top-r.height/2]};
+  const show=async()=>{idx=(idx+a.photos.length)%a.photos.length;$('.cnt',lb).textContent=`${idx+1} / ${a.photos.length}${a.memo?' · '+a.memo:''} · 두 손가락으로 확대, 두 번 톡 하면 확대/원래대로`;sc=1;tx=0;ty=0;apply();img.src=await fileURL(a.photos[idx].full)};
   const close=()=>{lb.remove();document.removeEventListener('keydown',key)};
-  const key=e=>{if(e.key==='Escape')close();if(e.key==='ArrowLeft'){idx--;show()}if(e.key==='ArrowRight'){idx++;show()}};document.addEventListener('keydown',key);
+  const key=e=>{if(e.key==='Escape')close();if(e.key==='ArrowLeft'){idx--;show()}if(e.key==='ArrowRight'){idx++;show()}if(e.key==='+'||e.key==='=')zoomTo(sc*1.5);if(e.key==='-')zoomTo(sc/1.5);if(e.key==='0'){sc=1;apply()}};document.addEventListener('keydown',key);
   lb.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const k=b.dataset.a;
     if(k==='x')close();else if(k==='prev'){idx--;show()}else if(k==='next'){idx++;show()}
+    else if(k==='zin')zoomTo(sc*1.5);else if(k==='zout')zoomTo(sc/1.5);else if(k==='zreset'){sc=1;apply()}
     else if(k==='dl')downloadKey(a.photos[idx].full,`${a.date}_${idx+1}.jpg`);
     else if(k==='rm'){if(!(await ask('이 사진을 삭제할까요?','삭제',true)))return;const p=a.photos.splice(idx,1)[0];await deleteFile(p.full);await deleteFile(p.thumb);save();renderAlbum();if(!a.photos.length)close();else show()}});
-  let sx=null;$('.lb-img',lb).addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
-  $('.lb-img',lb).addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>45){idx+=dx<0?1:-1;show()}sx=null});
+  // 터치: 두 손가락 확대·축소, 한 손가락 이동(확대 중) 또는 넘기기(원래 크기), 두 번 톡 확대
+  let t0=null,pinch=null,lastTap=0,moved=false;
+  const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  box.addEventListener('touchstart',e=>{moved=false;
+    if(e.touches.length===2){const [p,q]=e.touches;pinch={d:dist(p,q),sc,tx,ty,c:rel((p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2)};t0=null}
+    else if(e.touches.length===1){const t=e.touches[0];t0={x:t.clientX,y:t.clientY,tx,ty,time:Date.now()}}},{passive:true});
+  box.addEventListener('touchmove',e=>{e.preventDefault();
+    if(pinch&&e.touches.length===2){const [p,q]=e.touches;const ns=Math.min(6,Math.max(1,pinch.sc*dist(p,q)/pinch.d));const c=rel((p.clientX+q.clientX)/2,(p.clientY+q.clientY)/2);
+      const k=ns/pinch.sc;sc=ns;tx=pinch.c[0]-(pinch.c[0]-pinch.tx)*k+(c[0]-pinch.c[0]);ty=pinch.c[1]-(pinch.c[1]-pinch.ty)*k+(c[1]-pinch.c[1]);moved=true;apply()}
+    else if(t0&&e.touches.length===1&&sc>1){const t=e.touches[0];tx=t0.tx+(t.clientX-t0.x);ty=t0.ty+(t.clientY-t0.y);moved=true;apply()}},{passive:false});
+  box.addEventListener('touchend',e=>{
+    if(pinch){if(e.touches.length<2)pinch=null;if(e.touches.length===1){const t=e.touches[0];t0={x:t.clientX,y:t.clientY,tx,ty,time:Date.now()}}return}
+    if(!t0)return;const t=e.changedTouches[0];const dx=t.clientX-t0.x,dy=t.clientY-t0.y;
+    if(sc===1&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){idx+=dx<0?1:-1;show();t0=null;return}
+    if(!moved&&Math.abs(dx)<10&&Math.abs(dy)<10){const now=Date.now();if(now-lastTap<300){const [px,py]=rel(t.clientX,t.clientY);if(sc>1){sc=1;apply()}else zoomTo(2.5,px,py);lastTap=0}else lastTap=now}
+    t0=null});
+  // PC: 휠 확대, 끌어서 이동, 더블클릭
+  box.addEventListener('wheel',e=>{e.preventDefault();const [px,py]=rel(e.clientX,e.clientY);zoomTo(sc*(e.deltaY<0?1.2:1/1.2),px,py)},{passive:false});
+  let drag=null;box.addEventListener('mousedown',e=>{if(sc>1){drag={x:e.clientX,y:e.clientY,tx,ty};e.preventDefault()}});
+  window.addEventListener('mousemove',e=>{if(!drag)return;tx=drag.tx+(e.clientX-drag.x);ty=drag.ty+(e.clientY-drag.y);apply()});
+  window.addEventListener('mouseup',()=>{drag=null});
+  box.addEventListener('dblclick',e=>{const [px,py]=rel(e.clientX,e.clientY);if(sc>1){sc=1;apply()}else zoomTo(2.5,px,py)});
+  img.addEventListener('load',apply);
   show()}
 
 /* ============ 설정 ============ */
@@ -1423,7 +1458,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-17 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-18 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

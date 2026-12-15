@@ -359,7 +359,7 @@ const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 �
   parking:[{name:'장영당길 공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'24시간 · 10분당 500원'},
     {name:'동답 공영주차장',addr:'서울 동대문구 한천로17길 7 (한유약국 인근)',info:'24시간 · 10분당 500원'},
     {name:'답십리부품상가 노상 공영주차장',addr:'서울 동대문구 전농로4길 80',info:'30분 1,500원 · 일요일 무료'}]};
-const RULE_DEF={style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
+const RULE_DEF={assocAbsent:false,style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
   members:SAMPLE.map(([n,d,pd,since,kind],i)=>({id:'m26_'+(i+1),name:n,dama:d,prevDama:pd,since,kind,joinRound:1,created:i+1})),
   rules:clone(RULE_DEF),
@@ -478,6 +478,7 @@ function meetingPoints(mt,R=S.rules,no){
   const attP=mt.attendees.map(id=>res[id].p);const avg=attP.length?fmtP(mean(attP)):0;
   const sy=yOf(mt.date);
   S.members.forEach(m=>{if(res[m.id])return;if(m.removed&&m.removedAt&&m.removedAt<=mt.date)return;if(!memberIn(m,sy))return;
+    if(m.kind==='준'&&!R.assocAbsent)return;   // 준회원은 참석한 날만 점수
     if(joinOf(m,sy)>no){res[m.id]={p:R.preJoinMode==='avg'?avg:num(R.preJoinPts),w:0,g:0,att:false,pre:true,detail:[]};return}
     res[m.id]={p:num(R.absentPerGame)*slots,w:0,g:0,att:false,detail:[]}});
   return res}
@@ -932,7 +933,7 @@ function renderToday(){
       <p class="small muted" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`}
   if(D.rounds.length){
     D.rounds.forEach((rd,ri)=>{const done=rd.tables.every(t=>tableDone(t)||!valid(t));const fr=ri>=S.rules.gamesPerDay;
-      const mlabel=ri===0?(STYLES[rd.style]?.name||'다마수 균형'):(METHODS[rd.method]?.name||'');
+      const mlabel=rd.method==='manual'?'직접 입력':ri===0?(STYLES[rd.style]?.name||'다마수 균형'):(METHODS[rd.method]?.name||'직접 편성');
       h+=`<div class="card" id="round-${ri}" style="${done?'':'border:2px solid var(--felt-m)'}"><div class="row between" style="gap:6px"><h2>🎱 ${ri+1}경기 ${fr?'<span class="pill gray">친선</span>':''}</h2><span class="pill ${done?'':'gold'}">${done?'✓ 결과 입력 완료':'결과 입력 중'}</span></div>
         <p class="sub" style="margin:2px 0 10px">${roundPlayers(rd).length}명 · ${esc(mlabel)}${fr?' · 점수 미반영':''}</p>
         <div class="row wrap" style="gap:6px;margin-bottom:10px"><button class="btn ${swapRound===ri?'':'ghost'} sm" data-swap="${ri}" style="${swapRound===ri?'background:var(--blue)':''}">${swapRound===ri?'✓ 바꾸기 끝':'↔ 자리 바꾸기'}</button><button class="btn sm" data-share="${ri}" style="background:#fee500;color:#191919">💬 카톡 공유</button><button class="btn line sm" data-reshuffle="${ri}">🔄 다시 짜기</button></div>
@@ -1177,7 +1178,7 @@ function ruleLines(R){const g=num(R.gamesPerDay,2),w=num(R.win),l=num(R.lose),n=
   const ex=g===2?`2승 ${2*w} · 1승1패 ${w+l} · 2패 ${2*l} · 1경기만: 승 ${w+n} / 패 ${l+n} · 불참 ${num(R.absentPerGame)*g}`:`판당 승 ${w} / 패 ${l}`;
   return[['겐페이(2:2)',`판당 승 ${w}점 · 패 ${l}점, 하루 ${g}경기 합산`],['예시',ex],
     ['개인전',`3명 이상일 때 성립 · ${R.ranks.map((p,i)=>`${i+1}등 ${p}`).join(' · ')}점`],
-    ['안 뛴 판 / 불참',`참석했지만 안 뛴 판 ${n}점 · 불참은 판당 ${num(R.absentPerGame)}점`],
+    ['안 뛴 판 / 불참',`참석했지만 안 뛴 판 ${n}점 · 불참은 판당 ${num(R.absentPerGame)}점${R.assocAbsent?'':' (준회원은 불참 점수 없음)'}`],
     ['중간 합류',`합류 전 회차는 ${R.preJoinMode==='avg'?'그 회차 참석자 평균 점수':`회차당 ${num(R.preJoinPts)}점`} · ${num(R.excludeAfter)}회차 이후 합류는 최종 순위 제외`],
     ['특별 미션',`${(R.doubleMonths||[]).join(', ')||'없음'}월 모임은 경기 점수 ${num(R.doubleMult)}배`],
     ['동점','출석 횟수 → 1등(승) 횟수 순']]}
@@ -1445,6 +1446,7 @@ function renderSettings(){
   <div class="card"><h2>🏅 점수 규칙</h2><p class="sub">바꾸면 지난 기록도 새 규칙으로 다시 계산돼요</p>
     <div class="row"><div class="field grow"><label class="f">겐페이 승 (판당)</label><input data-r="win" type="number" inputmode="decimal" value="${R.win}"></div><div class="field grow"><label class="f">겐페이 패 (판당)</label><input data-r="lose" type="number" inputmode="decimal" value="${R.lose}"></div></div>
     <div class="row"><div class="field grow"><label class="f">참석했지만 안 뛴 판</label><input data-r="noGame" type="number" inputmode="decimal" value="${R.noGame}"></div><div class="field grow"><label class="f">불참 (판당)</label><input data-r="absentPerGame" type="number" inputmode="decimal" value="${R.absentPerGame}"></div></div>
+    <label class="row small" style="gap:8px;margin:0 0 12px"><input type="checkbox" id="rAssoc" style="width:auto" ${R.assocAbsent?'checked':''}> 준회원도 불참하면 불참 점수를 받아요 (끄면 준회원은 참석한 날만 점수)</label>
     <div class="field"><label class="f">하루 점수 반영 경기 수</label><input data-r="gamesPerDay" type="number" inputmode="numeric" min="1" value="${R.gamesPerDay}"></div>
     <div class="field"><label class="f">'적당히 섞기' 팀 다마 차이 허용 범위</label><input data-r="mixTol" type="number" inputmode="numeric" step="10" value="${num(R.mixTol,100)}"></div>
     <label class="f">개인전 순위 점수 (판당 · 3명 이상)</label><div class="row" style="margin-bottom:12px">${R.ranks.map((p,i)=>`<div class="grow"><div class="small muted" style="text-align:center">${i+1}등</div><input data-rk="${i}" type="number" inputmode="decimal" value="${p}" style="text-align:center;padding:9px 4px"></div>`).join('')}</div>
@@ -1472,7 +1474,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-19 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-20 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -1489,7 +1491,7 @@ function renderSettings(){
     if(S.draft)S.draft.attendees=S.draft.attendees.filter(x=>x!==m.id);save();renderSettings()});
   $$('[data-mback]',el).forEach(b=>b.onclick=()=>{const m=mById(b.dataset.mback);delete m.removed;delete m.removedAt;save();renderSettings()});
   const readRules=()=>{const R2=clone(S.rules);$$('[data-r]',el).forEach(i=>R2[i.dataset.r]=num(i.value,R2[i.dataset.r]));$$('[data-rk]',el).forEach(i=>R2.ranks[+i.dataset.rk]=num(i.value,0));
-    R2.gamesPerDay=Math.max(1,Math.round(R2.gamesPerDay));R2.doubleMonths=$('#rDM').value.split(/[^0-9]+/).map(Number).filter(m=>m>=1&&m<=12);return R2};
+    R2.gamesPerDay=Math.max(1,Math.round(R2.gamesPerDay));R2.assocAbsent=!!$('#rAssoc')?.checked;R2.doubleMonths=$('#rDM').value.split(/[^0-9]+/).map(Number).filter(m=>m>=1&&m<=12);return R2};
   const showEx=()=>{$('#rEx').textContent='미리보기 · '+ruleLines(readRules())[1][1]};showEx();
   $$('[data-r],[data-rk],#rDM',el).forEach(i=>i.addEventListener('input',showEx));
   $$('[data-pj]',el).forEach(b=>b.onclick=()=>{S.rules=readRules();S.rules.preJoinMode=b.dataset.pj;save();renderSettings()});

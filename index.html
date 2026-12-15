@@ -846,9 +846,10 @@ function renderToday(){
       const mlabel=ri===0?'다마수 균형':(METHODS[rd.method]?.name||'');
       h+=`<div class="card" id="round-${ri}" style="${done?'':'border:2px solid var(--felt-m)'}"><div class="row between" style="gap:6px"><h2>🎱 ${ri+1}경기 ${fr?'<span class="pill gray">친선</span>':''}</h2><span class="pill ${done?'':'gold'}">${done?'✓ 결과 입력 완료':'결과 입력 중'}</span></div>
         <p class="sub" style="margin:2px 0 10px">${roundPlayers(rd).length}명 · ${esc(mlabel)}${fr?' · 점수 미반영':''}</p>
-        <div class="row wrap" style="gap:6px;margin-bottom:10px"><button class="btn ${swapRound===ri?'':'ghost'} sm" data-swap="${ri}" style="${swapRound===ri?'background:var(--blue)':''}">${swapRound===ri?'✓ 바꾸기 끝':'↔ 자리 바꾸기'}</button><button class="btn sm" data-share="${ri}" style="background:#fee500;color:#191919">💬 카톡 공유</button><button class="btn line sm" data-reshuffle="${ri}">🔄 다시 짜기</button>${ri>0?`<button class="btn danger sm" data-delround="${ri}">삭제</button>`:''}</div>
+        <div class="row wrap" style="gap:6px;margin-bottom:10px"><button class="btn ${swapRound===ri?'':'ghost'} sm" data-swap="${ri}" style="${swapRound===ri?'background:var(--blue)':''}">${swapRound===ri?'✓ 바꾸기 끝':'↔ 자리 바꾸기'}</button><button class="btn sm" data-share="${ri}" style="background:#fee500;color:#191919">💬 카톡 공유</button><button class="btn line sm" data-reshuffle="${ri}">🔄 다시 짜기</button></div>
         ${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 다른 테이블끼리도 바꿀 수 있어요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}
-        ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}</div>`});
+        ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}
+        ${ri>0?`<div style="text-align:right;margin-top:2px"><button class="btn danger sm" data-delround="${ri}">🗑 ${ri+1}경기 삭제</button></div>`:''}</div>`});
     // 다음 경기 패널
     const k=D.rounds.length+1;D.nextOut=(D.nextOut||[]).filter(id=>D.attendees.includes(id));
     const np=D.attendees.filter(id=>!D.nextOut.includes(id));const prevDone=D.rounds[D.rounds.length-1].tables.every(t=>tableDone(t)||!valid(t));
@@ -1292,7 +1293,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-11 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-12 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

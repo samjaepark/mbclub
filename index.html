@@ -516,7 +516,7 @@ function buildSummary(seasonArg){
         if(x.p==null){if(o.kind==='sub')sp=sp??'?';else mp=mp??'?';return}
         if(o.kind==='main')mp=(mp===null||mp==='?')?x.p:Math.max(mp,x.p);else sp=(sp===null||sp==='?')?x.p:Math.max(sp,x.p);best=best===null?x.p:Math.max(best,x.p)});
       return best===null?(a?{p:0,a,w,g,pre,m:mp,s:sp}:null):{p:best,a,w,g,pre,m:mp,s:sp}});
-    return{id:m.id,name:m.name,dama:num((m.damaBy&&m.damaBy[season])??m.dama),removed:!!m.removed,excluded:isExcluded(m,season),per}}).filter(r=>r.per.some(x=>x&&x.a)||(!r.removed&&memberIn(mById(r.id),season)&&r.per.some(x=>x)));
+    return{id:m.id,name:m.name,dama:num((m.damaBy&&m.damaBy[season])??m.dama),removed:!!m.removed,assoc:m.kind==='준',excluded:isExcluded(m,season)||(m.kind==='준'&&!S.rules.assocRank),per}}).filter(r=>r.per.some(x=>x&&x.a)||(!r.removed&&memberIn(mById(r.id),season)&&r.per.some(x=>x)));
   const dates=rounds.map(r=>{const o=byRound[r].find(x=>x.meta.kind==='main')||byRound[r][0];return o.m.date});
   const lastDate=ms.filter(m=>{const mt=meetMeta(m);return mt.kind!=='flash'&&counted(m,mt)}).map(m=>m.date).sort().pop()||'';
   return finalizeSummary({club:S.clubName,season:+season,total:seasonRounds(season),lastDate,dates,labels:rounds,rows,rulesText:S.rulesText,rules:S.rules,sched:schedOf(season)||null,venue:S.venue})}
@@ -790,7 +790,7 @@ function renderRank(){
   h+=`<div class="card hero"><div class="row between"><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">${esc(sm.season)} 시즌 랭킹${String(sm.season)!==String(S.season)&&!VIEWER?' · 지난 시즌':''}</span><span class="b" style="color:#f6d860">${done} / ${total}라운드</span></div>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <div class="row between" style="margin-top:10px;gap:8px"><span class="small" style="color:#cdeadc">라운드마다 주·부모임 중 높은 점수 반영 · 이름을 누르면 상세</span>
-    <div class="row" style="gap:6px;flex:none"><button class="btn gold sm" id="btnKakao">💬 카톡 복사</button>${VIEWER?'':'<button class="btn sm" style="background:rgba(255,255,255,.16)" id="btnShareLink">🔗 공유 링크</button>'}</div></div></div>`;
+    <div class="row" style="gap:6px;flex:none"><button class="btn gold sm" id="btnKakao">💬 카톡 복사</button>${VIEWER?'':'<button class="btn sm" style="background:rgba(255,255,255,.16)" id="btnShareLink">🔗 앱 주소</button>'}</div></div></div>`;
   if(!rows.length){h+=`<div class="card empty"><span class="big">🎱</span>아직 저장된 모임이 없어요.<br>${VIEWER?'':'[오늘 모임]에서 첫 모임을 진행해 보세요.'}</div>`;el.innerHTML=h;bindRank(sm);return}
   const medal=['🥇','🥈','🥉'];const grp=n=>rows.filter(r=>r.rank===n);
   if(grp(1).length&&sm.dates.length){
@@ -804,7 +804,9 @@ function renderRank(){
     <span class="grow"><span class="b">${esc(r.name)}</span>${mById(r.id)?.kind==='준'?' <span class="pill blue">준회원</span>':''} <span class="small muted">${r.dama}${r.removed?' · 탈퇴':''}</span><br><span class="small muted">출석 ${r.attend} · 1등/승 ${r.wins} · 경기 ${r.games}</span></span>
     <span class="rtot">${r.total}<small>점</small></span></button>`;
   h+=`<div class="rlist">${rows.filter(r=>r.rank).map(rowH).join('')}</div>`;
-  if(ex.length)h+=`<p class="small muted" style="margin:14px 4px 6px">순위 제외 · 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${ex.map(rowH).join('')}</div>`;
+  const exA=ex.filter(r=>r.assoc||mById(r.id)?.kind==='준'),exN=ex.filter(r=>!exA.includes(r));
+  if(exN.length)h+=`<p class="small muted" style="margin:14px 4px 6px">순위 제외 · 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${exN.map(rowH).join('')}</div>`;
+  if(exA.length)h+=`<p class="small muted" style="margin:14px 4px 6px">준회원 · 친선 경기 (합산·순위 제외, 참고 점수)</p><div class="rlist">${exA.map(rowH).join('')}</div>`;
   el.innerHTML=h;bindRank(sm)}
 function bindRank(sm){
   $$('#v-rank [data-rs]').forEach(b=>b.onclick=()=>{rankSeason=b.dataset.rs;renderRank()});
@@ -815,6 +817,7 @@ function kakaoText(sm){
   const rows=sm.rows.filter(r=>r.per.some(x=>x)&&r.rank);const md=['🥇','🥈','🥉'];
   let t=`🎱 ${sm.club} ${sm.season} 시즌 순위\n(${sm.dates.length}/${sm.total}라운드 · ${sm.dates.length?(sm.lastDate||sm.dates[sm.dates.length-1])+' 기준':''})\n\n`;
   rows.forEach(r=>{t+=`${md[r.rank-1]||(r.rank+'위')} ${r.name} ${r.total}점 (출석${r.attend}·1등/승${r.wins})\n`});
+  if(!VIEWER)t+=`\n👉 앱에서 자세히 보기: ${appUrl()}`;
   return t.trim()}
 function memberDetail(sm,id){
   const r=sm.rows.find(x=>x.id===id);if(!r)return;
@@ -843,15 +846,13 @@ async function unpackSummary(s){
 function b64u(u8){let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64uDec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function defaultBase(){try{if(window.top===window&&/^https?:/.test(location.protocol))return location.origin+location.pathname}catch(e){}return''}
-async function shareLinkDialog(){
-  const base=(S.shareBase||defaultBase()).trim();
-  if(!base){modal('공유 링크 만들기',`<p style="margin-top:0">회원들이 링크로 순위를 보려면 이 앱이 <b>인터넷 주소</b>에 올라가 있어야 해요.</p>
-    <p class="small muted">HTML 파일을 Netlify Drop·GitHub Pages 같은 무료 호스팅에 올린 뒤, 그 주소를 [설정 → 공유 기본 주소]에 넣어 주세요. 주소가 있으면 여기서 바로 링크가 만들어져요.</p>`,
-    {actions:[{label:'닫기',cls:'ghost'},{label:'설정으로',fn:()=>go('settings')}]});return}
-  const code=await packSummary(buildSummary(rankSeason));const link=base.split('#')[0]+'#s='+code;
-  modal('회원 공유 링크',`<p style="margin-top:0" class="small">이 링크를 단톡방에 보내면 회원들이 <b>지금 시점의 순위와 본인 점수</b>를 볼 수 있어요. (보기 전용 · 모임 후 새 링크를 다시 보내 주세요)</p>
-    <textarea rows="4" readonly style="font-size:calc(12px*var(--fs))">${esc(link)}</textarea><p class="small muted">링크 길이 ${link.length}자</p>`,
-    {actions:[{label:'닫기',cls:'ghost'},...(navigator.share?[{label:'공유하기',cls:'line',fn:async()=>{try{await navigator.share({title:S.clubName+' 순위',text:kakaoText(buildSummary()),url:link})}catch(e){}}}]:[]),{label:'링크 복사',fn:()=>copyText(link)}]})}
+const APP_URL='https://samjaepark.github.io/mbclub/';
+function appUrl(){let b=(S.shareBase||defaultBase()||APP_URL).trim().split('#')[0].split('?')[0];if(!/^https?:\/\//.test(b))b=APP_URL;return b}
+function shareLinkDialog(){const link=appUrl();
+  modal(`${esc(S.clubName)} 앱 주소`,`<p style="margin-top:0" class="small">이 주소를 단톡방에 보내면 회원 누구나 같은 앱에서 <b>순위·기록·대진표·달력·회칙·앨범</b>을 볼 수 있어요. 수정하려면 모임 비밀번호가 필요해요(설정한 경우).</p>
+    <div class="banner" style="margin:0;word-break:break-all;font-weight:700">${esc(link)}</div>
+    <p class="small muted" style="margin:8px 0 0">휴대폰에서 열고 '홈 화면에 추가'를 하면 앱처럼 쓸 수 있어요.</p>`,
+    {actions:[{label:'닫기',cls:'ghost'},...(navigator.share?[{label:'공유하기',cls:'line',fn:async()=>{try{await navigator.share({title:S.clubName,text:`🎱 ${S.clubName} 앱`,url:link})}catch(e){}return false}}]:[]),{label:'주소 복사',fn:()=>copyText(`🎱 ${S.clubName} 앱\n${link}`)}]})}
 
 /* ============ 달력 ============ */
 let calYear=null,calMonth=null,calPick=null;
@@ -1523,7 +1524,7 @@ function renderSettings(){
   <div class="card"><h2>🏷 모임 정보</h2><p class="sub">모임 이름은 언제든 바꿀 수 있어요</p>
     <div class="field"><label class="f">모임 이름</label><input id="sClub" maxlength="30" value="${esc(S.clubName)}"></div>
     <div class="row"><div class="field grow"><label class="f">시즌(연도)</label><input id="sSeason" type="number" inputmode="numeric" value="${esc(S.season)}"></div><div class="field grow"><label class="f">라운드 수 (일정표 없을 때)</label><input id="sTotal" type="number" inputmode="numeric" value="${esc(S.totalMeetings)}"></div></div>
-    <div class="field"><label class="f">공유 기본 주소 (선택)</label><input id="sBase" inputmode="url" placeholder="예: https://mbclub.netlify.app" value="${esc(S.shareBase)}"><p class="small muted" style="margin:5px 0 0">앱을 올려둔 인터넷 주소예요. 넣어두면 [순위 → 공유 링크]로 회원용 점수 확인 링크를 만들 수 있어요.</p></div>
+    <div class="field"><label class="f">공유 기본 주소 (선택)</label><input id="sBase" inputmode="url" placeholder="예: https://mbclub.netlify.app" value="${esc(S.shareBase)}"><p class="small muted" style="margin:5px 0 0">앱을 올려둔 인터넷 주소예요. [순위 → 🔗 앱 주소]로 회원들에게 보낼 주소예요. 비워두면 지금 접속한 주소를 써요.</p></div>
     <button class="btn block" id="sSaveInfo">저장</button></div>
 
   <div class="card"><h2>👥 회원 명단 · 다마수 (${act.length}명)</h2><p class="sub">이름과 다마수를 바로 고치면 자동 저장돼요</p>
@@ -1565,7 +1566,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-27 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-28 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

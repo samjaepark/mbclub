@@ -129,7 +129,13 @@ table.rt{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs));text
 table.rt th{background:#f3f6f4;font-size:calc(12.5px*var(--fs));color:var(--ink2)}table.rt td.m{background:#e3f3ea;font-weight:800}table.rt td.s{background:#f3faf6;font-weight:700}table.rt td.done::after{content:' ✓';color:var(--felt);font-size:calc(11px*var(--fs))}
 .lnk{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border-radius:10px;font-weight:700;font-size:calc(13.5px*var(--fs));text-decoration:none;border:1.5px solid var(--line);color:var(--ink);background:#fff}
 .optgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.optgrid .opt{padding:10px;min-height:48px;text-align:center;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.optgrid .opt{position:relative;padding:0 10px;min-height:calc(40px*var(--fs));display:flex;align-items:center;gap:7px;line-height:1.2;text-align:left;font-size:calc(12px*var(--fs));font-weight:700;color:var(--ink);border-radius:11px}
+.optgrid .opt .oi{flex:none;width:1.3em;text-align:center}.optgrid .opt .on2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.optgrid .opt.on{color:var(--felt)}.optgrid .opt.rec{border-color:#e7c14a}.optgrid .opt.rec.on{border-color:var(--felt)}
+.optgrid .opt .recb{position:absolute;top:-8px;right:8px;background:#f6d860;color:#5c4400;font-size:calc(9.5px*var(--fs));font-weight:800;padding:1px 7px;border-radius:999px;line-height:1.5}
+.optgrid{row-gap:10px}
+.infotog{flex:none;font-size:calc(12px*var(--fs));font-weight:700;color:var(--blue);padding:2px 0;white-space:nowrap}
+#pvHead{scroll-margin-top:calc(70px*var(--fs) + 14px)}
 .optinfo{margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .pl{gap:6px}.pl .nm{min-width:0;overflow-wrap:anywhere;text-align:left}.pl .dm{flex:none}
 .tbl-h{flex-wrap:wrap;row-gap:6px}.tno,.tbl-h .pill,.mini,.tbl-h .b{white-space:nowrap}
@@ -798,21 +804,21 @@ function customComps(n){const out=compositions(n).slice();const key=new Set(out.
   return out}
 function makeCustomRound(D,P){const c=customComps(P.length);if(!c.length)return null;return makeBracket(P,c[Math.min(CUSTOM_COMP,c.length-1)],D.rounds)}
 const METHODS={
-  auto:{name:'⭐ 2:2 우선',desc:'승자팀끼리 겐페이 → 남는 승자팀(또는 패자팀)은 개인전 1·2위와 겐페이 → 패자팀끼리 → 남는 사람은 3명 이상 개인전. 인원이 몇 명이든 2:2를 최대한 만들어요',needPrev:true,make:(D,P)=>makeAutoRound(D,P),whyNot:autoCheck},
-  rotate:{name:'🔁 짝 돌리기',desc:'1경기 같은 테이블 4명이 짝만 바꿔서 다시 겐페이 (4명일 때 추천)',needPrev:true,make:(D,P)=>makeRotateRound(D,P),whyNot:rotateCheck},
-  mixwl:{name:'승패 섞어 짝 바꾸기',desc:'승자 1명 + 다른 테이블 패자 1명이 새 짝이 되어 겐페이. 같은 짝을 다시 만나지 않아요 (겐페이 2개·4개일 때)',needPrev:true,make:(D,P)=>makeMixWLRound(D,P),whyNot:(D,P)=>wlCheck(D,P,false)},
-  result:{name:'승리팀 vs 패배팀·꼴등',desc:'회칙 기본 · 앞 경기 승리팀이 다른 테이블 패배팀(또는 개인전 꼴등 2명)과 겐페이, 나머지는 개인전',needPrev:true,make:(D,P)=>makeResultRound(D,P)},
-  finish:{name:'🏁 끝난 순서 대결',desc:'1경기 결과를 입력한 순서를 끝난 순서로 봐요. 먼저 끝난 두 테이블 승자끼리 · 마지막 테이블 승자 vs 첫 테이블 패자 · 나머지 두 패자끼리 (6/16 방식)',needPrev:true,make:(D,P)=>makeFinishRound(D,P),
+  auto:{name:'⭐ 2:2 우선',short:'⭐ 2:2 우선',desc:'승자팀끼리 겐페이 → 남는 승자팀(또는 패자팀)은 개인전 1·2위와 겐페이 → 패자팀끼리 → 남는 사람은 3명 이상 개인전. 인원이 몇 명이든 2:2를 최대한 만들어요',needPrev:true,make:(D,P)=>makeAutoRound(D,P),whyNot:autoCheck},
+  rotate:{name:'🔁 짝 돌리기',short:'🔁 짝 돌리기',desc:'1경기 같은 테이블 4명이 짝만 바꿔서 다시 겐페이 (4명일 때 추천)',needPrev:true,make:(D,P)=>makeRotateRound(D,P),whyNot:rotateCheck},
+  mixwl:{name:'승패 섞어 짝 바꾸기',short:'🤝 승패 섞기',desc:'승자 1명 + 다른 테이블 패자 1명이 새 짝이 되어 겐페이. 같은 짝을 다시 만나지 않아요 (겐페이 2개·4개일 때)',needPrev:true,make:(D,P)=>makeMixWLRound(D,P),whyNot:(D,P)=>wlCheck(D,P,false)},
+  result:{name:'승리팀 vs 패배팀·꼴등',short:'⚔️ 승팀 vs 패팀',desc:'회칙 기본 · 앞 경기 승리팀이 다른 테이블 패배팀(또는 개인전 꼴등 2명)과 겐페이, 나머지는 개인전',needPrev:true,make:(D,P)=>makeResultRound(D,P)},
+  finish:{name:'🏁 끝난 순서 대결',short:'🏁 끝난 순서',desc:'1경기 결과를 입력한 순서를 끝난 순서로 봐요. 먼저 끝난 두 테이블 승자끼리 · 마지막 테이블 승자 vs 첫 테이블 패자 · 나머지 두 패자끼리 (6/16 방식)',needPrev:true,make:(D,P)=>makeFinishRound(D,P),
     whyNot:(D,P)=>{const tm=D.rounds[D.rounds.length-1].tables.filter(t=>t.type==='team'&&valid(t)).length;return tm<2||tm>3?'앞 경기에 2:2 테이블이 2~3개일 때 쓸 수 있어요':'앞 경기 2:2 인원이 모두 참가해야 해요'}},
-  winlose:{name:'승자팀끼리 · 패자팀끼리',desc:'1경기 겐페이 승자팀끼리, 패자팀끼리 다시 겐페이 (8/18·5/26 방식). 겐페이가 2개(또는 4개)일 때',needPrev:true,make:(D,P)=>makeWLRound(D,P,false),whyNot:(D,P)=>wlCheck(D,P,false)},
-  winsolo:{name:'승자팀끼리 + 패자 개인전',desc:'승자팀끼리 겐페이, 패자 4명(+나머지)은 개인전 (9/15·11/17 방식)',needPrev:true,make:(D,P)=>makeWLRound(D,P,true),whyNot:(D,P)=>wlCheck(D,P,true)},
-  cross:{name:'🔀 조 순위 교차',desc:'1경기 개인전 A·B조(3명) + 겐페이 C조일 때 (12/15 방식). D조: A·B조 1위 한 팀 vs C조 승자팀 / E조 개인전: A·B조 2위 + C조 패자 1명 / F조 개인전: A·B조 3위 + C조 패자 1명',needPrev:true,make:(D,P)=>makeCrossRound(D,P),whyNot:(D,P)=>crossCheck(D,P)},
-  rank:{name:'🏅 등수끼리 개인전',desc:'1경기가 모두 개인전일 때 1위끼리, 2위끼리, 3위끼리 모여요 (4/21 방식). 6명이면 1위 2명 + 2위 1명 / 나머지 3명 (7/21 방식, 올라갈 2위는 가위바위보로 바꿔도 돼요)',needPrev:true,make:(D,P)=>makeRankRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
-  spread:{name:'등수 섞기',desc:'1경기가 모두 개인전일 때 조마다 1위·2위·3위가 한 명씩 들어가요. 등수끼리와 반대로 실력이 고르게 섞여요',needPrev:true,make:(D,P)=>makeSpreadRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
-  league:{name:'상위·하위 리그',desc:'앞 경기 승리팀·1등끼리, 나머지끼리 붙어요. 이긴 사람끼리 실력 대결',needPrev:true,make:(D,P)=>makeLeagueRound(D,P)},
-  balance:{name:'새로 섞기',desc:'1경기와 같은 편성 스타일로 새로 짜요. 앞 경기에서 만난 사람·같은 팀이었던 사람은 최대한 피해요',needPrev:false,make:(D,P)=>{const c=bestComp(P.length);return c?makeBracket(P,c,D.rounds):null}},
-  custom:{name:'✍️ 구성 직접 고르기',desc:'① 아래에서 구성(겐페이·개인전 개수)을 고르면 새로 짜 줘요 ② 미리보기에서 이름 두 개를 차례로 누르면 자리가 바뀌어요 ③ 마음에 들면 [대진 확정]',needPrev:false,make:(D,P)=>makeCustomRound(D,P)},
-  solo:{name:'전원 개인전',desc:'모두 3명(남으면 4~5명) 개인전으로. 인원이 애매하거나 겐페이가 어려울 때',needPrev:false,make:(D,P)=>makeSoloRound(D,P)}};
+  winlose:{name:'승자팀끼리 · 패자팀끼리',short:'🏆 승끼리·패끼리',desc:'1경기 겐페이 승자팀끼리, 패자팀끼리 다시 겐페이 (8/18·5/26 방식). 겐페이가 2개(또는 4개)일 때',needPrev:true,make:(D,P)=>makeWLRound(D,P,false),whyNot:(D,P)=>wlCheck(D,P,false)},
+  winsolo:{name:'승자팀끼리 + 패자 개인전',short:'🎯 승끼리+패개인',desc:'승자팀끼리 겐페이, 패자 4명(+나머지)은 개인전 (9/15·11/17 방식)',needPrev:true,make:(D,P)=>makeWLRound(D,P,true),whyNot:(D,P)=>wlCheck(D,P,true)},
+  cross:{name:'🔀 조 순위 교차',short:'🔀 조 순위 교차',desc:'1경기 개인전 A·B조(3명) + 겐페이 C조일 때 (12/15 방식). D조: A·B조 1위 한 팀 vs C조 승자팀 / E조 개인전: A·B조 2위 + C조 패자 1명 / F조 개인전: A·B조 3위 + C조 패자 1명',needPrev:true,make:(D,P)=>makeCrossRound(D,P),whyNot:(D,P)=>crossCheck(D,P)},
+  rank:{name:'🏅 등수끼리 개인전',short:'🏅 등수끼리',desc:'1경기가 모두 개인전일 때 1위끼리, 2위끼리, 3위끼리 모여요 (4/21 방식). 6명이면 1위 2명 + 2위 1명 / 나머지 3명 (7/21 방식, 올라갈 2위는 가위바위보로 바꿔도 돼요)',needPrev:true,make:(D,P)=>makeRankRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
+  spread:{name:'등수 섞기',short:'🎲 등수 섞기',desc:'1경기가 모두 개인전일 때 조마다 1위·2위·3위가 한 명씩 들어가요. 등수끼리와 반대로 실력이 고르게 섞여요',needPrev:true,make:(D,P)=>makeSpreadRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
+  league:{name:'상위·하위 리그',short:'📊 상·하위 리그',desc:'앞 경기 승리팀·1등끼리, 나머지끼리 붙어요. 이긴 사람끼리 실력 대결',needPrev:true,make:(D,P)=>makeLeagueRound(D,P)},
+  balance:{name:'새로 섞기',short:'🔄 새로 섞기',desc:'1경기와 같은 편성 스타일로 새로 짜요. 앞 경기에서 만난 사람·같은 팀이었던 사람은 최대한 피해요',needPrev:false,make:(D,P)=>{const c=bestComp(P.length);return c?makeBracket(P,c,D.rounds):null}},
+  custom:{name:'✍️ 구성 직접 고르기',short:'✍️ 직접 고르기',desc:'① 아래에서 구성(겐페이·개인전 개수)을 고르면 새로 짜 줘요 ② 미리보기에서 이름 두 개를 차례로 누르면 자리가 바뀌어요 ③ 마음에 들면 [대진 확정]',needPrev:false,make:(D,P)=>makeCustomRound(D,P)},
+  solo:{name:'전원 개인전',short:'👤 전원 개인전',desc:'모두 3명(남으면 4~5명) 개인전으로. 인원이 애매하거나 겐페이가 어려울 때',needPrev:false,make:(D,P)=>makeSoloRound(D,P)}};
 function roundStats(tables,prevRounds){
   const met=new Set(),mate=new Set();(prevRounds||[]).forEach(rd=>rd.tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++)met.add(pairKey(ps[i],ps[j]));if(t.type==='team'){mate.add(pairKey(...t.A));mate.add(pairKey(...t.B))}}));
@@ -1109,13 +1115,14 @@ function renderToday(){
       <div class="grid3">${D.attendees.map(id=>{const on=!D.nextOut.includes(id);return`<button class="mem ${on?'on':''}" data-next="${esc(id)}" style="min-height:52px"><span class="ck">${on?'✓':''}</span><span class="n">${esc(mName(id))}</span><span class="d">${on?mDama(id):'빠짐'}</span></button>`}).join('')}</div>
       <label class="f" style="margin-top:14px">편성 방식 고르기</label>
       <div class="optgrid">${Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key];const sel=pv.sel===key;
-        return`<button class="opt ${sel?'on':''} ${x.tables?'':'off'}" data-method="${key}" ${x.tables?'':'disabled'}><span class="b">${esc(m.name)}</span>${pv.rec===key?'<span class="pill gold" style="margin-left:4px">⭐ 추천</span>':''}</button>`}).join('')}</div>
-      ${(()=>{const m=METHODS[pv.sel];const x=pv.items[pv.sel];if(!m)return'';return`<div class="optinfo"><div class="small">${esc(m.desc)}</div>
+        return`<button class="opt ${sel?'on':''} ${x.tables?'':'off'} ${pv.rec===key?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}">${pv.rec===key?'<span class="recb">추천</span>':''}<span class="oi">${esc((m.short||m.name).split(' ')[0])}</span><span class="on2">${esc((m.short||m.name).split(' ').slice(1).join(' '))}</span></button>`}).join('')}</div>
+      ${(()=>{const m=METHODS[pv.sel];const x=pv.items[pv.sel];if(!m)return'';return`<div class="optinfo"><div class="row between" style="gap:8px;align-items:flex-start"><div class="b" style="font-size:calc(14px*var(--fs))">${esc(m.name)}</div><button class="infotog" id="btnOptInfo">${OPT_INFO?'접기 ▴':'자세히 보기 ▾'}</button></div>
+        ${OPT_INFO?`<div class="small" style="margin-top:6px;color:var(--ink2)">${esc(m.desc)}</div>`:''}
         <div class="small b" style="margin-top:4px;color:${x&&x.tables?'var(--felt)':'var(--red)'}">${x&&x.tables?statLine(x.stat):esc(x?.why||'')}</div>
         ${pv.recWhy&&pv.rec===pv.sel?`<div class="small" style="margin-top:4px;color:#946b00">⭐ ${esc(pv.recWhy)}</div>`:''}
         ${pv.sel==='custom'?`<div class="small b" style="margin-top:8px">구성 고르기</div><div class="row wrap" style="gap:6px;margin-top:4px">${customComps(np.length).map((c,ci)=>`<button class="chip ${ci===Math.min(CUSTOM_COMP,customComps(np.length).length-1)?'on':''}" data-ccomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}</div>`})()}
-      ${Object.entries(pv.items).filter(([k,x])=>!x.tables&&x.why).length?`<p class="small muted" style="margin:6px 2px 0">흐리게 보이는 방식: ${Object.entries(pv.items).filter(([k,x])=>!x.tables).map(([k,x])=>esc(METHODS[k].name)+' – '+esc(x.why)).join(' / ')}</p>`:''}
-      ${pv.items[pv.sel]?.tables?`<div class="small b" style="margin:14px 2px 8px;color:var(--ink2)">👀 ${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
+      ${OPT_INFO&&Object.entries(pv.items).filter(([k,x])=>!x.tables&&x.why).length?`<p class="small muted" style="margin:6px 2px 0">흐리게 보이는 방식: ${Object.entries(pv.items).filter(([k,x])=>!x.tables).map(([k,x])=>esc(METHODS[k].name)+' – '+esc(x.why)).join(' / ')}</p>`:''}
+      ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">👀 ${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}>🔄 다른 조합</button><button class="btn lg grow" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>✅ ${k}경기 대진 확정</button></div>
       <p class="small muted" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`;
     const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},S.rules,meta.round||1);
@@ -1156,7 +1163,7 @@ function getPreviews(D,np,prevDone,force){
   previewCache={sig,items,rec,recWhy,sel};return previewCache}
 function D_tableOf(ri,id){const rd=S.draft&&S.draft.rounds[ri];if(!rd)return -1;return rd.tables.findIndex(t=>(t.type==='team'?[...t.A,...t.B]:t.players).includes(id))}
 function finishRank(ri,ti){const rd=S.draft&&S.draft.rounds[ri];if(!rd)return 0;const F=finishOrder(rd.tables);const i=F.findIndex(o=>o.i===ti);return i>=0&&rd.tables[ti].doneAt?i+1:0}
-let PV_SEL=null;   // 미리보기에서 먼저 누른 사람
+let PV_SEL=null,OPT_INFO=false;   // OPT_INFO: 편성 방식 설명 펼침   // 미리보기에서 먼저 누른 사람
 const pvHint=()=>`<p class="small" style="margin:0 2px 8px;color:var(--blue)">👆 이름 두 개를 차례로 누르면 두 사람 자리가 바뀌어요${PV_SEL?` · <b>${esc(mName(PV_SEL))}</b> 선택됨 (다시 누르면 취소)`:''}</p>`;
 function tableHTML(t,ti,ri,ro,pv){
   const done=!ro&&tableDone(t);const tag=t.tag?`<div class="small b" style="color:var(--blue);margin-bottom:6px">⚔️ ${esc(t.tag)}</div>`:'';
@@ -1213,14 +1220,17 @@ function bindToday(){
     const a=mName(PV_SEL),c=mName(id);PV_SEL=null;save();renderToday();keepPv(which);toast(`${a} ↔ ${c} 자리를 바꿨어요`)}));
   if(!D.rounds.length)return;
   const keepPanel=()=>setTimeout(()=>$('#nextPanel')?.scrollIntoView({block:'start'}),0);
+  const keepY=()=>{const y=window.scrollY;requestAnimationFrame(()=>window.scrollTo(0,y))};
+  const toPv=()=>setTimeout(()=>($('#pvHead')||$('#nextPanel'))?.scrollIntoView({block:'start',behavior:'smooth'}),0);
   const R=a=>a.split(':').map(Number);
-  $$('[data-next]',el).forEach(b=>b.onclick=()=>{const id=b.dataset.next;const i=D.nextOut.indexOf(id);i>=0?D.nextOut.splice(i,1):D.nextOut.push(id);save();renderToday();keepPanel()});
-  $('#btnNextAll')?.addEventListener('click',()=>{D.nextOut=[];save();renderToday();keepPanel()});
-  $('#btnNextNone')?.addEventListener('click',()=>{D.nextOut=D.attendees.slice();save();renderToday();keepPanel()});
-  $$('[data-method]',el).forEach(b=>b.onclick=()=>{PV_SEL=null;previewCache.sel=b.dataset.method;renderToday();keepPanel()});
-  $$('[data-ccomp]',el).forEach(b=>b.onclick=()=>{CUSTOM_COMP=+b.dataset.ccomp;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const t=makeCustomRound(D,np);if(t)previewCache.items.custom={tables:t,stat:roundStats(t,D.rounds)};renderToday();keepPanel()});
+  $$('[data-next]',el).forEach(b=>b.onclick=()=>{const id=b.dataset.next;const i=D.nextOut.indexOf(id);i>=0?D.nextOut.splice(i,1):D.nextOut.push(id);save();renderToday();keepY()});
+  $('#btnNextAll')?.addEventListener('click',()=>{D.nextOut=[];save();renderToday();keepY()});
+  $('#btnNextNone')?.addEventListener('click',()=>{D.nextOut=D.attendees.slice();save();renderToday();keepY()});
+  $('#btnOptInfo')?.addEventListener('click',()=>{OPT_INFO=!OPT_INFO;renderToday();keepY()});
+  $$('[data-method]',el).forEach(b=>b.onclick=()=>{PV_SEL=null;previewCache.sel=b.dataset.method;renderToday();toPv()});
+  $$('[data-ccomp]',el).forEach(b=>b.onclick=()=>{CUSTOM_COMP=+b.dataset.ccomp;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const t=makeCustomRound(D,np);if(t)previewCache.items.custom={tables:t,stat:roundStats(t,D.rounds)};renderToday();toPv()});
   $('#btnPvAgain').onclick=()=>{PV_SEL=null;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const sel=previewCache.sel;
-    const m=METHODS[sel];const t=(sel==='balance'&&curStyle()==='mix'&&previewCache.items[sel]?.tables)?mixSwap(previewCache.items[sel].tables):m.make(D,np);if(t){previewCache.items[sel]={tables:t,stat:roundStats(t,D.rounds)}}renderToday();keepPanel();toast('다른 조합을 보여드려요')};
+    const m=METHODS[sel];const t=(sel==='balance'&&curStyle()==='mix'&&previewCache.items[sel]?.tables)?mixSwap(previewCache.items[sel].tables):m.make(D,np);if(t){previewCache.items[sel]={tables:t,stat:roundStats(t,D.rounds)}}renderToday();toPv();toast('다른 조합을 보여드려요')};
   $('#btnAddRound').onclick=()=>{const sel=previewCache.sel;const x=previewCache.items[sel];if(!x||!x.tables)return;
     D.rounds.push({tables:clone(x.tables),method:sel});D.nextOut=[];swapRound=-1;swapSel=null;previewCache=null;save();renderToday();
     const n=D.rounds.length;toast(n>S.rules.gamesPerDay?`${n}경기는 친선 경기예요 (점수 미반영)`:`${n}경기 대진 확정!`);
@@ -1659,7 +1669,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-30 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-31 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

@@ -256,6 +256,44 @@ p{line-height:1.6}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid var(--felt-m);border-top-color:var(--felt);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
 .hide{display:none!important}
+
+/* ================= 글씨 체계 (Pretendard 300~800) =================
+   표시(숫자) 800 · 제목 700 · 강조 600 · 라벨 500 · 본문 400 · 보조 400 회색 · 장식 300 */
+.club h1{font-weight:800;letter-spacing:-.035em}
+.club p{font-weight:300;letter-spacing:0;color:#b5e2cf}
+.card h2{font-weight:700;letter-spacing:-.03em}
+.card .sub{font-weight:400;color:var(--ink3)}
+label.f{font-size:calc(11px*var(--fs));font-weight:700;letter-spacing:.03em;color:var(--felt);margin-bottom:8px}
+.muted{font-weight:400}
+.chip{font-weight:500}.chip.on{font-weight:700}
+.chip.sm{padding:3px 9px;font-size:calc(9.5px*var(--fs))}
+.btn{font-weight:600}
+table.t th{font-weight:500;font-size:calc(11px*var(--fs));letter-spacing:.01em}
+.rtot{font-weight:800;letter-spacing:-.03em}.rtot small{font-weight:400}
+.pod .sc{font-weight:800;letter-spacing:-.03em}.pod .nm{font-weight:700}.pod .rk-l{font-weight:600;letter-spacing:.02em}
+.hero .small,.hero p{font-weight:300}
+/* 편성 방식 설명 칸 */
+.optinfo{padding:12px 13px;font-size:calc(9.4px*var(--fs));line-height:1.55;color:var(--ink2)}
+.oi-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.oi-title{font-size:calc(11.5px*var(--fs));font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.infotog{font-size:calc(9.4px*var(--fs));font-weight:500;color:var(--ink3);display:inline-flex;align-items:center;gap:3px;padding:2px 0}
+.infotog .car{font-size:.8em}
+.oi-stats{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.oi-stat{display:inline-flex;align-items:baseline;gap:4px;padding:3px 8px;border-radius:7px;background:var(--felt-l);line-height:1.4}
+.oi-stat .l{font-weight:400;color:#4f7464}.oi-stat .v{font-weight:700;color:var(--felt-d)}
+.oi-stat.warn{background:#fdeeee}.oi-stat.warn .l{color:#a35a5a}.oi-stat.warn .v{color:var(--red)}
+.oi-why{margin-top:8px;color:var(--red);font-weight:500}
+.oi-rec{margin-top:9px;display:flex;gap:6px;align-items:baseline;color:#7a5a00;font-weight:400}
+.oi-rec .ic{flex:none;font-size:.85em;font-weight:700;background:#f6d860;color:#5c4400;padding:0 6px;border-radius:999px}
+.oi-desc{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.oi-lead{margin:0 0 6px;color:var(--ink);font-weight:500}
+.oi-list{display:grid;grid-template-columns:auto 1fr;column-gap:9px;row-gap:3px}
+.oi-li{display:contents}.oi-li .k{font-weight:700;color:var(--felt);white-space:nowrap}.oi-li .t{min-width:0;font-weight:400}
+.oi-case{margin-top:7px;font-size:.92em;color:var(--ink3);font-weight:300}
+.oi-sec{margin:12px 0 6px;font-size:.88em;font-weight:700;letter-spacing:.04em;color:var(--felt)}
+.oi-off{display:grid;gap:6px}
+.oi-offi{display:flex;flex-direction:column;padding:6px 9px;border-radius:8px;background:#f6f8f7}
+.oi-offi .n{font-weight:600;color:var(--ink2)}.oi-offi .w{font-weight:300;color:var(--ink3);font-size:.95em}
 </style>
 </head>
 <body>
@@ -1189,12 +1227,7 @@ function renderToday(){
       <label class="f" style="margin-top:14px">편성 방식 고르기</label>
       <div class="optgrid">${Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key];const sel=pv.sel===key;
         return`<button class="opt ${sel?'on':''} ${x.tables?'':'off'} ${pv.rec===key?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}">${pv.rec===key?'<span class="recb">추천</span>':''}<span class="oi">${esc((m.short||m.name).split(' ')[0])}</span><span class="on2">${esc((m.short||m.name).split(' ').slice(1).join(' '))}</span></button>`}).join('')}</div>
-      ${(()=>{const m=METHODS[pv.sel];const x=pv.items[pv.sel];if(!m)return'';return`<div class="optinfo"><div class="row between" style="gap:8px;align-items:flex-start"><div class="b" style="font-size:calc(14px*var(--fs))">${esc(m.name)}</div><button class="infotog" id="btnOptInfo">${OPT_INFO?'접기 ▴':'자세히 보기 ▾'}</button></div>
-        ${OPT_INFO?`<div class="small" style="margin-top:6px;color:var(--ink2)">${esc(m.desc)}</div>`:''}
-        <div class="small b" style="margin-top:4px;color:${x&&x.tables?'var(--felt)':'var(--red)'}">${x&&x.tables?statLine(x.stat):esc(x?.why||'')}</div>
-        ${pv.recWhy&&pv.rec===pv.sel?`<div class="small" style="margin-top:4px;color:#946b00">⭐ ${esc(pv.recWhy)}</div>`:''}
-        ${pv.sel==='custom'?`<div class="small b" style="margin-top:8px">구성 고르기</div><div class="row wrap" style="gap:6px;margin-top:4px">${customComps(np.length).map((c,ci)=>`<button class="chip ${ci===Math.min(CUSTOM_COMP,customComps(np.length).length-1)?'on':''}" data-ccomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}</div>`})()}
-      ${OPT_INFO&&Object.entries(pv.items).filter(([k,x])=>!x.tables&&x.why).length?`<p class="small muted" style="margin:6px 2px 0">흐리게 보이는 방식: ${Object.entries(pv.items).filter(([k,x])=>!x.tables).map(([k,x])=>esc(METHODS[k].name)+' – '+esc(x.why)).join(' / ')}</p>`:''}
+      ${optInfoHTML(pv,np)}
       ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">👀 ${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}>🔄 다른 조합</button><button class="btn lg grow" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>✅ ${k}경기 대진 확정</button></div>
       <p class="small muted hint" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`;
@@ -1208,6 +1241,29 @@ function renderToday(){
       <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">✅ ${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
   el.innerHTML=h;bindToday()}
 let previewCache=null;
+/* 편성 방식 설명 칸: 제목 · 수치 칩 · 추천 · (자세히) 설명 단락 · 쓸 수 없는 방식 */
+function statChips(st){const a=[];const tol=num(S.rules.mixTol,100);
+  if(st.teams)a.push(['겐페이',st.teams+'개']);if(st.solos)a.push(['개인전',st.solos+'개']);
+  a.push(st.rep?['다시 만나는 짝',st.rep+'']:['재대결','없음']);if(st.rmate)a.push(['같은 파트너',st.rmate+'팀']);if(st.smate)a.push(['올해 같은 팀',st.smate+'']);
+  if(st.teams)a.push(['다마 차 최대',st.diff+'',st.diff>tol]);
+  return a.map(([l,v,w])=>`<span class="oi-stat ${w?'warn':''}"><span class="l">${esc(l)}</span><span class="v">${esc(v)}${w?' · 허용 초과':''}</span></span>`).join('')}
+function descHTML(desc){let t=String(desc||'');const cases=[];
+  t=t.replace(/\s*\(([^()]*방식[^()]*)\)/g,(_,c)=>{cases.push(c);return''});
+  const parts=t.split(/\s\/\s|(?<=[.요])\s+(?=\S)/).map(x=>x.trim().replace(/\.$/,'')).filter(Boolean);
+  const lead=parts.shift()||'';
+  const items=parts.map(x=>{const m=x.match(/^([A-Z]조(?:\s*[^:]{0,6})?|[①-⑳]|\d+명이면)\s*[:：]?\s*(.*)$/);
+    return m&&m[2]?`<div class="oi-li"><span class="k">${esc(m[1])}</span><span class="t">${esc(m[2])}</span></div>`:`<div class="oi-li"><span class="k">·</span><span class="t">${esc(x)}</span></div>`}).join('');
+  return`<p class="oi-lead">${esc(lead)}</p>${items?`<div class="oi-list">${items}</div>`:''}${cases.length?`<div class="oi-case">사례 · ${cases.map(esc).join(', ')}</div>`:''}`}
+function optInfoHTML(pv,np){const m=METHODS[pv.sel];const x=pv.items[pv.sel];if(!m)return'';
+  const off=Object.entries(pv.items).filter(([k,y])=>!y.tables&&y.why);
+  return`<div class="optinfo">
+    <div class="oi-head"><div class="oi-title">${esc(m.name)}</div><button class="infotog" id="btnOptInfo">${OPT_INFO?'접기':'자세히'} <span class="car">${OPT_INFO?'▴':'▾'}</span></button></div>
+    ${x&&x.tables?`<div class="oi-stats">${statChips(x.stat)}</div>`:`<div class="oi-why">${esc(x?.why||'')}</div>`}
+    ${pv.recWhy&&pv.rec===pv.sel?`<div class="oi-rec"><span class="ic">추천</span>${esc(pv.recWhy)}</div>`:''}
+    ${OPT_INFO?`<div class="oi-desc">${descHTML(m.desc)}</div>`:''}
+    ${pv.sel==='custom'?`<div class="oi-sec">구성 고르기</div><div class="row wrap" style="gap:6px">${customComps(np.length).map((c,ci)=>`<button class="chip sm ${ci===Math.min(CUSTOM_COMP,customComps(np.length).length-1)?'on':''}" data-ccomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}
+    ${OPT_INFO&&off.length?`<div class="oi-sec">지금 쓸 수 없는 방식</div><div class="oi-off">${off.map(([k,y])=>`<div class="oi-offi"><span class="n">${esc(METHODS[k].short||METHODS[k].name)}</span><span class="w">${esc(y.why)}</span></div>`).join('')}</div>`:''}
+  </div>`}
 function statLine(st){const a=[];if(st.teams)a.push(`겐페이 ${st.teams}`);if(st.solos)a.push(`개인전 ${st.solos}`);
   a.push(st.rep?`다시 만나는 짝 ${st.rep}`:'재대결 없음');if(st.rmate)a.push(`같은 파트너 ${st.rmate}팀`);if(st.smate)a.push(`올해 같은 팀이었던 짝 ${st.smate}`);if(st.teams)a.push(`팀 다마 차 최대 ${st.diff}${st.diff>num(S.rules.mixTol,100)?' ⚠️허용 초과':''}`);return a.join(' · ')}
 function getPreviews(D,np,prevDone,force){
@@ -1751,7 +1807,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-37 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-38 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

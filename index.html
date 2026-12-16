@@ -163,6 +163,11 @@ body.fs-xl .teams{grid-template-columns:1fr}body.fs-xl .vs{justify-self:center;p
 .pod button.nm{display:block;width:100%}
 .pod .md{font-size:calc(26px*var(--fs));line-height:1}
 .pod .nm{font-weight:800;margin-top:4px;font-size:calc(15px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 큰 글씨(기본 1.5배) 대응 */
+table.t th{white-space:nowrap}table.t td.b{white-space:nowrap}
+.pod .nm{white-space:normal;overflow:visible;line-height:1.2}.pod .nm .small{display:block}
+.hero-act{flex-wrap:wrap}.hero-act>.small{flex:1 1 100%}.hero-act>.row{margin-left:auto}
+#dateRow{flex-wrap:wrap}#dateRow>input{min-width:0;flex:1 1 160px}
 .pod .sc{font-weight:900;color:var(--felt);font-size:calc(20px*var(--fs));margin-top:2px}
 .rlist{background:#fff;border-radius:var(--r);border:1px solid #e6ebe8;overflow:hidden}
 .rrow{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid #f0f3f1;width:100%;text-align:left}
@@ -459,7 +464,7 @@ const activeMembers=()=>S.members.filter(m=>!m.removed);
 /* ============ 점수 계산 ============ */
 const fmtP=p=>Math.round(p*10)/10;
 function isDouble(mt,R=S.rules){if(mt.double===true||mt.double===false)return mt.double;const m=+String(mt.date||'').slice(5,7);return(R.doubleMonths||[]).map(Number).includes(m)}
-const valid=t=>t.type==='team'?(t.A.length===2&&t.B.length===2):t.players.length>=3;   // 개인전은 3명 이상일 때 성립
+const valid=t=>t.type==='team'?((t.A.length===2&&t.B.length===2)||(t.A.length===1&&t.B.length===1)):t.players.length>=3;   // 1:1은 2명뿐일 때만   // 개인전은 3명 이상일 때 성립
 const tableDone=t=>t.type==='team'?!!t.win:(t.order||[]).length===t.players.length;
 function tableResult(t,R){ // 성립 + 결과 입력된 테이블만: id -> {p,w,label}
   const out={};if(!valid(t)||!tableDone(t))return out;
@@ -533,12 +538,14 @@ function finalizeSummary(sm){
 
 /* ============ 조 편성 ============ */
 function compositions(n){
-  const opts=[];
-  for(let a=Math.floor(n/4);a>=0;a--){const r=n-4*a;if(r%3===0)opts.push([...Array(a).fill(4),...Array(r/3).fill(3)])}
-  if(!opts.length){if(n===5)opts.push([5],[3,2]);else if(n===2)opts.push([2])}
+  // 기준: 2:2 겐페이를 최대한 → 남는 인원은 3명 이상 개인전(1~2명이 남으면 겐페이 하나를 풀어 합침) → 1:1은 2명뿐일 때만
+  const solo=r=>r===0?[]:r===3?[3]:r===5?[5]:r===6?[3,3]:r===9?[3,3,3]:r%3===0?Array(r/3).fill(3):null;
+  const opts=[],key=new Set();const add=c=>{if(!c)return;const k=c.join(',');if(!key.has(k)){key.add(k);opts.push(c)}};
+  for(let a=Math.floor(n/4);a>=0;a--){const sl=solo(n-4*a);if(sl)add([...Array(a).fill(4),...sl])}
+  if(n===2)add([2]);
   return opts}
 function compLabel(c){const f=c.filter(x=>x===4).length,t=c.filter(x=>x===3).length,o=c.filter(x=>x!==4&&x!==3);
-  const parts=[];if(f)parts.push(`4인×${f} (2:2)`);if(t)parts.push(`3인×${t} (개인전)`);o.forEach(x=>parts.push(x===2?'2인 (1:1)':`${x}인 개인전`));return parts.join(' + ')}
+  const parts=[];if(f)parts.push(`4인×${f} (2:2)`);if(t)parts.push(`3인×${t} (개인전)`);o.forEach(x=>parts.push(x===2?'2인 1:1':`${x}인 개인전`));return parts.join(' + ')}
 
 function pairKey(a,b){return a<b?a+'|'+b:b+'|'+a}
 /* 편성 스타일
@@ -569,7 +576,7 @@ function makeBracket(ids,sizes,prevRounds,opt){
   const met={},partner={};
   (prevRounds||[]).forEach(rd=>rd.tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
     for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const k=pairKey(ps[i],ps[j]);met[k]=(met[k]||0)+1}
-    if(t.type==='team'){partner[pairKey(t.A[0],t.A[1])]=1;partner[pairKey(t.B[0],t.B[1])]=1}}));
+    if(t.type==='team'&&t.A.length===2){partner[pairKey(t.A[0],t.A[1])]=1;partner[pairKey(t.B[0],t.B[1])]=1}}));
   const PAIRS=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
   const mateCost=(a,b)=>{const k=pairKey(a,b);return(partner[k]?120:0)+(hist.partner[k]||0)*W.sPart+(SHOWN[k]||0)*W.shown};
   const cands=[];const N=Math.min(6000,800+ids.length*400);
@@ -582,6 +589,7 @@ function makeBracket(ids,sizes,prevRounds,opt){
           const diff=Math.abs(mDama(A[0])+mDama(A[1])-mDama(B[0])-mDama(B[1]));
           const c=Math.max(0,diff-W.tol)*W.diff+mateCost(A[0],A[1])+mateCost(B[0],B[1]);if(!best||c<best.c)best={A,B,c}}
         cost+=best.c;tables.push({type:'team',A:best.A,B:best.B,win:null})}
+      else if(s===2)tables.push({type:'team',A:[p[0]],B:[p[1]],win:null,tag:'1:1 (인원이 2명뿐)'});
       else{const ds=p.map(mDama);cost+=Math.max(0,120-(Math.max(...ds)-Math.min(...ds)))*W.spread;
         tables.push({type:'ffa',players:p,order:[]})}
       cost+=Math.abs(mean(p.map(mDama))-avgAll)*W.avg}
@@ -669,7 +677,7 @@ function makeLeagueRound(D,players){
   if(A.length)makeBracket(A,pick(A.length),D.rounds).forEach(t=>{t.tag='상위 리그';out.push(t)});
   if(B.length)makeBracket(B,pick(B.length),D.rounds).forEach(t=>{t.tag='하위 리그';out.push(t)});
   return out}
-function bestComp(n){const c=compositions(n);return c.find(x=>x.every(v=>v>=3))||c[0]||null}
+function bestComp(n){const c=compositions(n);return c[0]||null}
 function makeSoloRound(D,players){const n=players.length;if(n<3)return null;
   const sizes=[];let r=n;while(r>0){if(r===4||r===5){sizes.push(r);break}sizes.push(3);r-=3}
   if(sizes.some(x=>x<3))return null;
@@ -728,7 +736,66 @@ function makeWLRound(D,P,solo){if(wlCheck(D,P,solo))return null;
   if(solo){const L=F.flatMap(o=>o.L);rest=[...L,...shuffle(rest.filter(id=>!L.includes(id)))];const sz=soloSizes(rest.length);let i=0;
     sz.forEach(n=>{out.push({...ffa(rest.slice(i,i+n)),tag:'패자 개인전'});i+=n});return out}
   const rt=restTables(D,rest);if(!rt)return null;return[...out,...rt]}
+/* ===== 인원별 추천: 2:2 우선 ===== */
+const dsum=a=>a.reduce((x,i)=>x+mDama(i),0);
+function teamPair(a,b){return{type:'team',A:a.slice(),B:b.slice(),win:null}}
+// 남은 인원 표: 패자 멤버는 조마다 한 명씩, 개인전 회원은 등수 순서로 채움
+function leftoverTables(D,pool,ranked){const ids=[...pool,...ranked];if(!ids.length)return[];
+  const c=compositions(ids.length)[0];if(!c)return ids.length===2?[{type:'team',A:[ids[0]],B:[ids[1]],win:null,tag:'1:1 (2명만 남음)'}]:null;
+  if(c.some(x=>x===4))return makeBracket(ids,c,D.rounds);
+  const T=c.map(n=>({n,ids:[]}));pool.forEach((id,i)=>T[i%T.length].ids.push(id));let k=0;
+  T.forEach(t=>{while(t.ids.length<t.n)t.ids.push(ranked[k++])});return T.map(t=>({...ffa(t.ids),tag:'남은 인원 개인전'}))}
+function autoParts(D,P){const prev=lastTables(D);const S2=new Set(P);const pool=[],seen=new Set();
+  const F=finishOrder(prev).map(o=>({W:o.t.win==='A'?o.t.A:o.t.B,L:o.t.win==='A'?o.t.B:o.t.A,src:o.i}));
+  F.forEach(o=>[...o.W,...o.L].forEach(id=>seen.add(id)));
+  const full=a=>a.length===2&&a.every(id=>S2.has(id));const W=[],L=[];
+  F.forEach(o=>{full(o.W)?W.push({ids:o.W,src:o.src}):o.W.filter(id=>S2.has(id)).forEach(id=>pool.push(id));full(o.L)?L.push({ids:o.L,src:o.src}):o.L.filter(id=>S2.has(id)).forEach(id=>pool.push(id))});
+  const rk={};prev.filter(t=>t.type!=='team').forEach(t=>t.order.forEach((id,i)=>{seen.add(id);if(S2.has(id))rk[id]=i}));
+  const ranked=shuffle(Object.keys(rk)).sort((a,b)=>rk[a]-rk[b]||mDama(b)-mDama(a));
+  P.filter(id=>!seen.has(id)).forEach(id=>ranked.push(id));   // 새로 온 사람은 맨 뒤
+  return{W,L,pool,ranked,rk}}
+function makeAutoRound(D,P){const {W,L,pool,ranked,rk}=autoParts(D,P);const out=[];const w=W.slice(),l=L.slice();let r=ranked.slice(),pl=pool.slice();
+  const top2=()=>r.length>=2&&rk[r[0]]!=null&&rk[r[1]]!=null;const tl=ids=>ids.map(i=>(rk[i]+1)+'위').join('·');
+  while(w.length>=2){const a=w.shift(),b=w.shift();out.push({...teamPair(a.ids,b.ids),tag:'승자팀끼리'})}
+  if(w.length){const a=w.shift();
+    if(top2()){const t=r.splice(0,2);out.push({...teamPair(t,a.ids),tag:`개인전 상위(${tl(t)}) vs 승자팀`})}
+    else{const i=l.findIndex(x=>x.src!==a.src);if(i>=0){const b=l.splice(i,1)[0];out.push({...teamPair(a.ids,b.ids),tag:'승자팀 vs 다른 테이블 패자팀'})}else pl.push(...a.ids)}}
+  else if(l.length&&top2()){const b=l.shift();const t=r.splice(0,2);out.push({...teamPair(t,b.ids),tag:`개인전 상위(${tl(t)}) vs 패자팀`})}
+  while(l.length>=2){const a=l.shift(),b=l.shift();out.push({...teamPair(a.ids,b.ids),tag:'패자팀끼리'})}
+  if(l.length)pl.push(...l.shift().ids);
+  const rest=leftoverTables(D,pl,r);if(!rest)return null;return[...out,...rest]}
+function autoCheck(D,P){if(P.length<2)return'2명 이상이어야 해요';return''}
+// 짝 돌리기: 같은 테이블 4명이 짝만 바꿔서 (4명일 때 기본)
+function rotateCheck(D,P){const T=lastTables(D);const G=T.filter(t=>t.type==='team'&&t.A.length===2);if(!G.length)return'1경기에 겐페이(2:2)가 있어야 해요';
+  const all=T.flatMap(t=>t.type==='team'?[...t.A,...t.B]:t.players);if(all.length!==P.length||!all.every(id=>P.includes(id)))return'1경기 인원이 그대로 2경기에 나와야 해요';return''}
+function makeRotateRound(D,P){if(rotateCheck(D,P))return null;return lastTables(D).map(t=>{if(t.type!=='team'||t.A.length!==2)return{...ffa(shuffle(t.type==='team'?[...t.A,...t.B]:t.players)),tag:'같은 조 다시 개인전'};
+  const [a1,a2]=t.A,[b1,b2]=t.B;const o=[[[a1,b1],[a2,b2]],[[a1,b2],[a2,b1]]].map(([x,y])=>({x,y,d:Math.abs(dsum(x)-dsum(y))+Math.random()*20})).sort((p,q)=>p.d-q.d)[0];
+  return{...teamPair(o.x,o.y),tag:'같은 4명 · 짝 바꾸기'}})}
+// 승패 섞어 짝 바꾸기: 승자 1명 + 다른 테이블 패자 1명이 새 짝
+function makeMixWLRound(D,P){if(wlCheck(D,P,false))return null;
+  const F=finishOrder(lastTables(D)).map(o=>({W:o.t.win==='A'?o.t.A:o.t.B,L:o.t.win==='A'?o.t.B:o.t.A}));const out=[];
+  for(let i=0;i<F.length;i+=2){const x=F[i],y=F[i+1];let best=null;
+    for(const wa of [0,1])for(const wb of [0,1])for(const la of [0,1])for(const lb of [0,1]){
+      const t1=teamPair([x.W[wa],y.L[la]],[y.W[wb],x.L[lb]]),t2=teamPair([x.W[1-wa],y.L[1-la]],[y.W[1-wb],x.L[1-lb]]);
+      const c=Math.abs(dsum(t1.A)-dsum(t1.B))+Math.abs(dsum(t2.A)-dsum(t2.B))+Math.random()*30;if(!best||c<best.c)best={c,t:[t1,t2]}}
+    best.t.forEach(t=>{t.tag='승자 1명 + 다른 테이블 패자 1명';out.push(t)})}
+  const used=new Set(out.flatMap(t=>[...t.A,...t.B]));const rt=restTables(D,P.filter(id=>!used.has(id)));if(!rt)return null;return[...out,...rt]}
+// 등수 섞기: 1위·2위·3위가 조마다 한 명씩
+function makeSpreadRound(D,P){if(rankCheck(D,P))return null;const S2=new Set(P);const rk={},src={};
+  lastTables(D).forEach((t,ti)=>t.order.forEach((id,i)=>{if(S2.has(id)){rk[id]=i;src[id]=ti}}));
+  const sz=soloSizes(P.length);let best=null;
+  for(let it=0;it<60;it++){const o=shuffle(P.slice()).sort((a,b)=>(rk[a]??9)-(rk[b]??9));const T=sz.map(n=>({n,ids:[]}));let k=0;
+    o.forEach(id=>{let g=0;while(T[(k+g)%T.length].ids.length>=T[(k+g)%T.length].n)g++;T[(k+g)%T.length].ids.push(id);k++});
+    let c=0;T.forEach(t=>{for(let i=0;i<t.ids.length;i++)for(let j=i+1;j<t.ids.length;j++)if(src[t.ids[i]]!=null&&src[t.ids[i]]===src[t.ids[j]])c++});
+    if(!best||c<best.c)best={c,T}}
+  return best.T.map(t=>({...ffa(t.ids),tag:'등수 고르게 섞기'}))}
+// 구성 직접 고르기
+let CUSTOM_COMP=0;
+function makeCustomRound(D,P){const c=compositions(P.length);if(!c.length)return null;return makeBracket(P,c[Math.min(CUSTOM_COMP,c.length-1)],D.rounds)}
 const METHODS={
+  auto:{name:'⭐ 2:2 우선',desc:'승자팀끼리 겐페이 → 남는 승자팀(또는 패자팀)은 개인전 1·2위와 겐페이 → 패자팀끼리 → 남는 사람은 3명 이상 개인전. 인원이 몇 명이든 2:2를 최대한 만들어요',needPrev:true,make:(D,P)=>makeAutoRound(D,P),whyNot:autoCheck},
+  rotate:{name:'🔁 짝 돌리기',desc:'1경기 같은 테이블 4명이 짝만 바꿔서 다시 겐페이 (4명일 때 추천)',needPrev:true,make:(D,P)=>makeRotateRound(D,P),whyNot:rotateCheck},
+  mixwl:{name:'승패 섞어 짝 바꾸기',desc:'승자 1명 + 다른 테이블 패자 1명이 새 짝이 되어 겐페이. 같은 짝을 다시 만나지 않아요 (겐페이 2개·4개일 때)',needPrev:true,make:(D,P)=>makeMixWLRound(D,P),whyNot:(D,P)=>wlCheck(D,P,false)},
   result:{name:'승리팀 vs 패배팀·꼴등',desc:'회칙 기본 · 앞 경기 승리팀이 다른 테이블 패배팀(또는 개인전 꼴등 2명)과 겐페이, 나머지는 개인전',needPrev:true,make:(D,P)=>makeResultRound(D,P)},
   finish:{name:'🏁 끝난 순서 대결',desc:'1경기 결과를 입력한 순서를 끝난 순서로 봐요. 먼저 끝난 두 테이블 승자끼리 · 마지막 테이블 승자 vs 첫 테이블 패자 · 나머지 두 패자끼리 (6/16 방식)',needPrev:true,make:(D,P)=>makeFinishRound(D,P),
     whyNot:(D,P)=>{const tm=D.rounds[D.rounds.length-1].tables.filter(t=>t.type==='team'&&valid(t)).length;return tm<2||tm>3?'앞 경기에 2:2 테이블이 2~3개일 때 쓸 수 있어요':'앞 경기 2:2 인원이 모두 참가해야 해요'}},
@@ -736,8 +803,10 @@ const METHODS={
   winsolo:{name:'승자팀끼리 + 패자 개인전',desc:'승자팀끼리 겐페이, 패자 4명(+나머지)은 개인전 (9/15·11/17 방식)',needPrev:true,make:(D,P)=>makeWLRound(D,P,true),whyNot:(D,P)=>wlCheck(D,P,true)},
   cross:{name:'🔀 조 순위 교차',desc:'1경기 개인전 A·B조(3명) + 겐페이 C조일 때 (12/15 방식). D조: A·B조 1위 한 팀 vs C조 승자팀 / E조 개인전: A·B조 2위 + C조 패자 1명 / F조 개인전: A·B조 3위 + C조 패자 1명',needPrev:true,make:(D,P)=>makeCrossRound(D,P),whyNot:(D,P)=>crossCheck(D,P)},
   rank:{name:'🏅 등수끼리 개인전',desc:'1경기가 모두 개인전일 때 1위끼리, 2위끼리, 3위끼리 모여요 (4/21 방식). 6명이면 1위 2명 + 2위 1명 / 나머지 3명 (7/21 방식, 올라갈 2위는 가위바위보로 바꿔도 돼요)',needPrev:true,make:(D,P)=>makeRankRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
+  spread:{name:'등수 섞기',desc:'1경기가 모두 개인전일 때 조마다 1위·2위·3위가 한 명씩 들어가요. 등수끼리와 반대로 실력이 고르게 섞여요',needPrev:true,make:(D,P)=>makeSpreadRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
   league:{name:'상위·하위 리그',desc:'앞 경기 승리팀·1등끼리, 나머지끼리 붙어요. 이긴 사람끼리 실력 대결',needPrev:true,make:(D,P)=>makeLeagueRound(D,P)},
   balance:{name:'새로 섞기',desc:'1경기와 같은 편성 스타일로 새로 짜요. 앞 경기에서 만난 사람·같은 팀이었던 사람은 최대한 피해요',needPrev:false,make:(D,P)=>{const c=bestComp(P.length);return c?makeBracket(P,c,D.rounds):null}},
+  custom:{name:'✍️ 구성 직접 고르기',desc:'겐페이·개인전 개수를 직접 골라서 새로 짜요. 고른 뒤 [다른 조합]이나 확정 후 [자리 바꾸기]로 사람도 마음대로 바꿀 수 있어요',needPrev:false,make:(D,P)=>makeCustomRound(D,P)},
   solo:{name:'전원 개인전',desc:'모두 3명(남으면 4~5명) 개인전으로. 인원이 애매하거나 겐페이가 어려울 때',needPrev:false,make:(D,P)=>makeSoloRound(D,P)}};
 function roundStats(tables,prevRounds){
   const met=new Set(),mate=new Set();(prevRounds||[]).forEach(rd=>rd.tables.forEach(t=>{const ps=t.type==='team'?[...t.A,...t.B]:t.players;
@@ -789,7 +858,7 @@ function renderRank(){
   let h=seasons.length>1?`<div class="row wrap" style="gap:6px;margin-bottom:10px">${seasons.map(y=>`<button class="chip ${y===String(rankSeason)?'on':''}" data-rs="${y}">${y} 시즌${y===String(S.season)?' (현재)':''}</button>`).join('')}</div>`:'';
   h+=`<div class="card hero"><div class="row between"><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">${esc(sm.season)} 시즌 랭킹${String(sm.season)!==String(S.season)&&!VIEWER?' · 지난 시즌':''}</span><span class="b" style="color:#f6d860">${done} / ${total}라운드</span></div>
     <div class="prog"><i style="width:${pct}%"></i></div>
-    <div class="row between" style="margin-top:10px;gap:8px"><span class="small" style="color:#cdeadc">라운드마다 주·부모임 중 높은 점수 반영 · 이름을 누르면 상세</span>
+    <div class="row between hero-act" style="margin-top:10px;gap:8px"><span class="small" style="color:#cdeadc">라운드마다 주·부모임 중 높은 점수 반영 · 이름을 누르면 상세</span>
     <div class="row" style="gap:6px;flex:none"><button class="btn gold sm" id="btnKakao">💬 카톡 복사</button>${VIEWER?'':'<button class="btn sm" style="background:rgba(255,255,255,.16)" id="btnShareLink">🔗 앱 주소</button>'}</div></div></div>`;
   if(!rows.length){h+=`<div class="card empty"><span class="big">🎱</span>아직 저장된 모임이 없어요.<br>${VIEWER?'':'[오늘 모임]에서 첫 모임을 진행해 보세요.'}</div>`;el.innerHTML=h;bindRank(sm);return}
   const medal=['🥇','🥈','🥉'];const grp=n=>rows.filter(r=>r.rank===n);
@@ -995,7 +1064,7 @@ function renderToday(){
   const inRounds=new Set(D.rounds.flatMap(roundPlayers));
   let h=`<div class="card"><div class="row between"><h2>📍 ${D.editingId?'기록 수정 · ':''}${meta.kind==='flash'?'번개 모임':meta.round+'라운드 '+KIND[meta.kind]}</h2>${D.editingId?'<button class="btn ghost sm" id="btnCancelEdit">수정 취소</button>':''}</div>
     <p class="sub">${started?'참석자와 1경기 대진이 정해졌어요':'날짜를 확인하고 오늘 참석한 회원을 눌러 주세요'}</p>
-    <div class="row" style="margin-bottom:12px"><input type="date" id="dDate" value="${esc(D.date)}" style="flex:1"><button class="chip ${isDouble(D)?'on':''}" id="btnDouble" style="flex:none;min-height:44px;${isDouble(D)?'background:#fdecea;color:var(--red);border-color:#f5b5b1':''}">🔥 ${S.rules.doubleMult}배 ${isDouble(D)?'ON':'OFF'}</button></div>
+    <div class="row" id="dateRow" style="margin-bottom:12px;gap:8px"><input type="date" id="dDate" value="${esc(D.date)}" style="flex:1"><button class="chip ${isDouble(D)?'on':''}" id="btnDouble" style="flex:none;min-height:44px;${isDouble(D)?'background:#fdecea;color:var(--red);border-color:#f5b5b1':''}">🔥 ${S.rules.doubleMult}배 ${isDouble(D)?'ON':'OFF'}</button></div>
     <div class="row wrap" style="gap:6px;margin-bottom:6px">${['main','sub','flash'].map(k=>`<button class="chip ${meta.kind===k?'on':''}" data-kind="${k}">${KIND[k]}</button>`).join('')}
       ${meta.kind!=='flash'?`<select id="dRound" style="width:auto;padding:6px 10px;font-size:calc(14px*var(--fs));border-radius:999px">${Array.from({length:Math.max(nR,meta.round)},(_,i)=>`<option value="${i+1}" ${meta.round===i+1?'selected':''}>${i+1}라운드</option>`).join('')}</select>`:''}</div>
     <p class="small" style="margin:0 0 12px;color:${meta.kind==='flash'?'var(--blue)':'var(--ink3)'}">${meta.auto?'📅 달력 일정 기준으로 자동 선택했어요':'✋ 직접 선택했어요 · <button class="b" id="btnMetaAuto" style="color:var(--felt);text-decoration:underline">자동으로</button>'}${meta.kind==='flash'?' · 번개는 친선 경기라 승점에 반영되지 않아요':''}${meta.kind==='sub'&&n<num(S.rules.subMin,4)?` · <b style="color:var(--red)">부모임은 ${S.rules.subMin}명 이상이어야 승점 반영</b>`:''}</p>`;
@@ -1038,7 +1107,8 @@ function renderToday(){
         return`<button class="opt ${sel?'on':''} ${x.tables?'':'off'}" data-method="${key}" ${x.tables?'':'disabled'}><span class="b">${esc(m.name)}</span>${pv.rec===key?'<span class="pill gold" style="margin-left:4px">⭐ 추천</span>':''}</button>`}).join('')}</div>
       ${(()=>{const m=METHODS[pv.sel];const x=pv.items[pv.sel];if(!m)return'';return`<div class="optinfo"><div class="small">${esc(m.desc)}</div>
         <div class="small b" style="margin-top:4px;color:${x&&x.tables?'var(--felt)':'var(--red)'}">${x&&x.tables?statLine(x.stat):esc(x?.why||'')}</div>
-        ${pv.recWhy&&pv.rec===pv.sel?`<div class="small" style="margin-top:4px;color:#946b00">⭐ ${esc(pv.recWhy)}</div>`:''}</div>`})()}
+        ${pv.recWhy&&pv.rec===pv.sel?`<div class="small" style="margin-top:4px;color:#946b00">⭐ ${esc(pv.recWhy)}</div>`:''}
+        ${pv.sel==='custom'?`<div class="row wrap" style="gap:6px;margin-top:8px">${compositions(np.length).map((c,ci)=>`<button class="chip ${ci===Math.min(CUSTOM_COMP,compositions(np.length).length-1)?'on':''}" data-ccomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}</div>`})()}
       ${Object.entries(pv.items).filter(([k,x])=>!x.tables&&x.why).length?`<p class="small muted" style="margin:6px 2px 0">흐리게 보이는 방식: ${Object.entries(pv.items).filter(([k,x])=>!x.tables).map(([k,x])=>esc(METHODS[k].name)+' – '+esc(x.why)).join(' / ')}</p>`:''}
       ${pv.items[pv.sel]?.tables?`<div class="small b" style="margin:14px 2px 8px;color:var(--ink2)">👀 ${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true)).join('')}`:''}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}>🔄 다른 조합</button><button class="btn lg grow" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>✅ ${k}경기 대진 확정</button></div>
@@ -1060,17 +1130,23 @@ function getPreviews(D,np,prevDone,force){
   if(!force&&previewCache&&previewCache.sig===sig)return previewCache;
   const keep=previewCache&&previewCache.sel;const items={};
   for(const [key,m] of Object.entries(METHODS)){
-    if(np.length<3){items[key]={why:'3명 이상이어야 해요'};continue}
+    if(np.length<2){items[key]={why:'2명 이상이어야 해요'};continue}
+    if(np.length===2&&key!=='auto'&&key!=='custom'){items[key]={why:'2명뿐이라 1:1만 할 수 있어요'};continue}
     if(m.needPrev&&!prevDone){items[key]={why:`${D.rounds.length}경기 결과를 모두 입력하면 쓸 수 있어요`};continue}
     let t=null;try{t=m.make(D,np)}catch(e){console.warn(e)}
     items[key]=t?{tables:t,stat:roundStats(t,D.rounds)}:{why:(m.whyNot&&m.whyNot(D,np))||'이 인원 구성으로는 만들 수 없어요'}}
   // 추천: 회칙 기본 방식 우선, 안 되면 재대결이 가장 적은 방식
-  let rec=null,recWhy='';const def=S.rules.r2mode in METHODS?S.rules.r2mode:'result';
-  if(def==='result'&&items.rank?.tables){rec='rank';recWhy='1경기가 모두 개인전이라 등수끼리 모이는 방식을 추천해요.'}
-  else if(items[def]?.tables){rec=def;recWhy=def==='result'?'회칙에 정한 기본 방식이에요.':'설정해 둔 기본 방식이에요.';
-    if(items[def].stat.rep>=3&&items.balance?.tables&&items.balance.stat.rep<items[def].stat.rep)recWhy+=` 다만 다시 만나는 짝이 많아요(${items[def].stat.rep}쌍). 새 얼굴과 치려면 '다마수 균형 랜덤'도 좋아요.`}
-  else{const c=Object.entries(items).filter(([,x])=>x.tables).sort((a,b)=>a[1].stat.rep-b[1].stat.rep||a[1].stat.diff-b[1].stat.diff);
-    if(c.length){rec=c[0][0];recWhy=(prevDone?'회칙 기본 방식을 이 인원으로 만들 수 없어서, ':'앞 경기 결과가 아직 없어서, ')+'재대결이 가장 적은 방식을 추천해요.'}}
+  let rec=null,recWhy='';const T0=D.rounds.length?lastTables(D):[];const nT=T0.filter(t=>t.type==='team').length,nS=T0.filter(t=>t.type!=='team').length;
+  const want=[];
+  if(nT===1&&!nS&&np.length===4)want.push(['rotate','4명이라 같은 4명이 짝만 바꾸는 게 좋아요.']);
+  if(nT===0&&nS)want.push(['rank','1경기가 모두 개인전이라 등수끼리 모이는 방식을 추천해요.']);
+  if(nT===1&&nS===2&&np.length===10)want.push(['cross','10명(개인전 2조 + 겐페이 1조)에 딱 맞는 조 순위 교차를 추천해요.']);
+  if(nT===3&&!nS)want.push(['finish','겐페이 3개라 끝난 순서 대결을 추천해요.']);
+  if((nT===2||nT===4)&&!nS)want.push(['winlose','겐페이가 짝수라 승자팀끼리·패자팀끼리를 추천해요.']);
+  want.push(['auto','인원에 맞춰 2:2를 최대한 만들고, 남는 사람은 3명 이상 개인전으로 짜요.']);
+  const ud=S.rules.r2mode;if(ud&&ud!=='result'&&ud!=='auto'&&METHODS[ud])want.unshift([ud,'설정해 둔 기본 방식이에요.']);
+  for(const [k2,w2] of want)if(items[k2]?.tables){rec=k2;recWhy=w2;break}
+  if(!rec){const c=Object.entries(items).filter(([,x])=>x.tables).sort((a,b)=>a[1].stat.rep-b[1].stat.rep||a[1].stat.diff-b[1].stat.diff);if(c.length){rec=c[0][0];recWhy='재대결이 가장 적은 방식을 추천해요.'}}
   const sel=(keep&&items[keep]?.tables&&!force)?keep:(force&&keep&&items[keep]?.tables?keep:rec);
   previewCache={sig,items,rec,recWhy,sel};return previewCache}
 function D_tableOf(ri,id){const rd=S.draft&&S.draft.rounds[ri];if(!rd)return -1;return rd.tables.findIndex(t=>(t.type==='team'?[...t.A,...t.B]:t.players).includes(id))}
@@ -1083,11 +1159,11 @@ function tableHTML(t,ti,ri,ro){
   const pl=id=>ro?`<div class="pl"><span class="nm">${esc(mName(id))}</span><span class="dm">${mDama(id)}</span></div>`
     :`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}"><span class="nm">${esc(mName(id))}</span><span class="dm">${mDama(id)}</span></button>`;
   if(t.type==='team'){const sa=t.A.reduce((s,id)=>s+mDama(id),0),sb=t.B.reduce((s,id)=>s+mDama(id),0),diff=Math.abs(sa-sb);
-    return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">2:2 겐페이</span>${!ro&&finishRank(ri,ti)?`<span class="pill gray" title="결과 입력 순서">🏁 ${finishRank(ri,ti)}번째</span>`:''}</span>
-      <span class="row" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
+    return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.A.length===1?'1:1 대결':'2:2 겐페이'}</span>${!ro&&finishRank(ri,ti)?`<span class="pill gray" title="결과 입력 순서">🏁 ${finishRank(ri,ti)}번째</span>`:''}</span>
+      <span class="row" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${t.A.length===1?'':mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
       <div class="teams">${['A','B'].map(k=>`<div class="team ${!ro&&t.win===k?'win':!ro&&t.win?'lose':''}" ${ro?'':`data-win="${ri}:${ti}:${k}" role="button" tabindex="0"`}><div class="th"><span>${k}팀${!ro&&t.win===k?' 🏆승':''}</span><span>합 ${k==='A'?sa:sb}</span></div>${t[k].map(pl).join('')}</div>`).join('<span class="vs">VS</span>')}</div></div>`}
   const order=ro?[]:(t.order||[]);
-  return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length===2?'1:1':t.players.map(()=>1).join(':')} 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
+  return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length}인 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
     <span class="row" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
     <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${esc(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
       return ro?`<div class="pl">${inner}</div>`:`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}" data-rank="${ri}:${ti}">${inner}</button>`}).join('')}</div></div>`}
@@ -1127,6 +1203,7 @@ function bindToday(){
   $('#btnNextAll')?.addEventListener('click',()=>{D.nextOut=[];save();renderToday();keepPanel()});
   $('#btnNextNone')?.addEventListener('click',()=>{D.nextOut=D.attendees.slice();save();renderToday();keepPanel()});
   $$('[data-method]',el).forEach(b=>b.onclick=()=>{previewCache.sel=b.dataset.method;renderToday();keepPanel()});
+  $$('[data-ccomp]',el).forEach(b=>b.onclick=()=>{CUSTOM_COMP=+b.dataset.ccomp;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const t=makeCustomRound(D,np);if(t)previewCache.items.custom={tables:t,stat:roundStats(t,D.rounds)};renderToday();keepPanel()});
   $('#btnPvAgain').onclick=()=>{const np=D.attendees.filter(id=>!D.nextOut.includes(id));const sel=previewCache.sel;
     const m=METHODS[sel];const t=(sel==='balance'&&curStyle()==='mix'&&previewCache.items[sel]?.tables)?mixSwap(previewCache.items[sel].tables):m.make(D,np);if(t){previewCache.items[sel]={tables:t,stat:roundStats(t,D.rounds)}}renderToday();keepPanel();toast('다른 조합을 보여드려요')};
   $('#btnAddRound').onclick=()=>{const sel=previewCache.sel;const x=previewCache.items[sel];if(!x||!x.tables)return;
@@ -1566,7 +1643,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-28 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-29 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -1646,14 +1723,15 @@ async function makeDemo(){
   save();go('rank');toast('예시 기록을 만들었어요')}
 
 /* ============ 글씨 크기 ============ */
-const FS=[['작게',0.9],['보통',1],['크게',1.15],['아주 크게',1.3]];
-function applyFont(v){v=num(v,1);document.documentElement.style.setProperty('--fs',v);document.body.classList.toggle('fs-xl',v>=1.25)}
-function fontDialog(){const cur=num(lsGet('mbclub.fs'),1);
-  modal('글씨 크기',`<div class="fsopt">${FS.map(([l,v])=>`<button data-fs="${v}" class="${Math.abs(cur-v)<.01?'on':''}" style="font-size:${15*v}px">${l}</button>`).join('')}</div>
+const FS=[['작게',1.15],['보통',1.5],['크게',1.7],['아주 크게',1.9]];const FS_DEF=1.5;
+function applyFont(v){v=num(v,FS_DEF);document.documentElement.style.setProperty('--fs',v);document.body.classList.toggle('fs-xl',v>=1.25)}
+function fontDialog(){const cur=num(lsGet('mbclub.fs'),FS_DEF);
+  modal('글씨 크기',`<div class="fsopt">${FS.map(([l,v])=>`<button data-fs="${v}" class="${Math.abs(cur-v)<.01?'on':''}" style="font-size:${Math.min(15*v,24)}px">${l}</button>`).join('')}</div>
     <p class="small muted" style="margin:12px 0 0">이 휴대폰에만 적용돼요. 아주 크게를 고르면 대진표의 A팀·B팀이 위아래로 놓여 글씨가 잘리지 않아요.</p>`,
     {onOpen:ov=>$$('[data-fs]',ov).forEach(b=>b.onclick=()=>{lsSet('mbclub.fs',b.dataset.fs);applyFont(b.dataset.fs);$$('[data-fs]',ov).forEach(x=>x.classList.toggle('on',x===b))})})}
 $('#btnFont').onclick=fontDialog;
-applyFont(lsGet('mbclub.fs')||1);
+if(!lsGet('mbclub.fs2')){lsSet('mbclub.fs2','1');const raw=lsGet('mbclub.fs');const o=raw?num(raw,1):1;lsSet('mbclub.fs',String(o>=1.25?1.9:o>=1.1?1.7:o<0.95?1.15:FS_DEF))}   // 기본 글씨 50% 크게 (한 번만 옮김)
+applyFont(lsGet('mbclub.fs')||FS_DEF);
 
 /* ============ 시작 ============ */
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)go(b.dataset.v)});

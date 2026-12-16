@@ -294,6 +294,26 @@ table.t th{font-weight:500;font-size:calc(11px*var(--fs));letter-spacing:.01em}
 .oi-off{display:grid;gap:6px}
 .oi-offi{display:flex;flex-direction:column;padding:6px 9px;border-radius:8px;background:#f6f8f7}
 .oi-offi .n{font-weight:600;color:var(--ink2)}.oi-offi .w{font-weight:300;color:var(--ink3);font-size:.95em}
+
+/* ===== Pretendard 9가지 굵기 (Thin 100 ~ Black 900) — 웹용 가변 글꼴 한 파일에 모두 포함 ===== */
+:root{--w-thin:100;--w-xlight:200;--w-light:300;--w-reg:400;--w-med:500;--w-semi:600;--w-bold:700;--w-xbold:800;--w-black:900}
+.club h1{font-weight:var(--w-black);letter-spacing:-.04em}          /* 앱 이름: Black */
+.club p{font-weight:var(--w-light)}                                  /* 시즌 정보: Light */
+.hero-rd{display:inline-flex;align-items:baseline;gap:3px;color:#f6d860;font-variant-numeric:tabular-nums}
+.hero-rd b{font-size:calc(22px*var(--fs));font-weight:var(--w-xbold);letter-spacing:-.03em;line-height:1}
+.hero-rd .sl{font-size:calc(17px*var(--fs));font-weight:var(--w-thin);color:#f3e3a3}  /* 구분 숫자: Thin */
+.hero-rd .u{font-size:calc(11px*var(--fs));font-weight:var(--w-light);color:#e8dca8;margin-left:2px}
+.pod .sc{font-weight:var(--w-xbold)}.pod .sc .small{font-weight:var(--w-light);color:var(--ink3);margin-left:1px}
+.pod .md+.rk-l,.pod .rk-l{font-weight:var(--w-semi)}
+.rtot{font-weight:var(--w-xbold)}.rtot small{font-weight:var(--w-light)}
+.rk{font-weight:var(--w-bold)}
+.statgrid b{font-weight:var(--w-xbold)}.statgrid b small{font-weight:var(--w-light)}.statgrid span{font-weight:var(--w-reg)}
+.cal .d{font-weight:var(--w-med)}.cal .d .ev{font-weight:var(--w-semi)}
+.empty{font-weight:var(--w-light)}
+.card .sub,.small.muted,.muted{font-weight:var(--w-reg)}
+.oi-case,.oi-offi .w{font-weight:var(--w-xlight)}                 /* 아주 부가적인 정보: ExtraLight */
+table.t th{font-weight:var(--w-med)}
+.b,b,strong{font-weight:var(--w-semi)}
 </style>
 </head>
 <body>
@@ -922,7 +942,7 @@ function renderRank(){
   const done=sm.dates.length,total=sm.total;const pct=Math.min(100,Math.round(done/Math.max(1,total)*100));
   const rows=sm.rows.filter(r=>r.per.some(x=>x));
   let h=seasons.length>1?`<div class="row wrap" style="gap:6px;margin-bottom:10px">${seasons.map(y=>`<button class="chip ${y===String(rankSeason)?'on':''}" data-rs="${y}">${y} 시즌${y===String(S.season)?' (현재)':''}</button>`).join('')}</div>`:'';
-  h+=`<div class="card hero"><div class="row between"><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">${esc(sm.season)} 시즌 랭킹${String(sm.season)!==String(S.season)&&!VIEWER?' · 지난 시즌':''}</span><span class="b" style="color:#f6d860">${done} / ${total}라운드</span></div>
+  h+=`<div class="card hero"><div class="row between"><span class="pill" style="background:rgba(255,255,255,.14);color:#fff">${esc(sm.season)} 시즌 랭킹${String(sm.season)!==String(S.season)&&!VIEWER?' · 지난 시즌':''}</span><span class="hero-rd"><b>${done}</b><span class="sl">/ ${total}</span><span class="u">라운드</span></span></div>
     <div class="prog"><i style="width:${pct}%"></i></div>
     <div class="row between hero-act" style="margin-top:10px;gap:8px"><span class="small" style="color:#cdeadc">라운드마다 주·부모임 중 높은 점수 반영 · 이름을 누르면 상세</span>
     <div class="row" style="gap:6px;flex:none"><button class="btn gold sm" id="btnKakao">💬 카톡 복사</button>${VIEWER?'':'<button class="btn sm" style="background:rgba(255,255,255,.16)" id="btnShareLink">🔗 앱 주소</button>'}</div></div></div>`;
@@ -1807,7 +1827,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-38 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-39 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

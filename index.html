@@ -52,15 +52,16 @@ main{padding:14px 14px calc(96px + var(--safe-b))}
 .card .sub{margin:0 0 14px;color:var(--ink3);font-size:calc(12.5px*var(--fs));line-height:1.55}
 .row{display:flex;align-items:center;gap:8px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
 .grow{flex:1;min-width:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;font-size:calc(15px*var(--fs));background:var(--felt);color:#fff;transition:transform .08s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:calc(30px*var(--fs));padding:0 14px;border-radius:11px;font-weight:600;font-size:calc(9.5px*var(--fs));background:var(--felt);color:#fff;transition:transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.block{width:100%}.btn.lg{min-height:54px;font-size:calc(16.5px*var(--fs));border-radius:14px}
+.btn.block{width:100%}.btn.lg{min-height:calc(34px*var(--fs));font-size:calc(10.5px*var(--fs));border-radius:12px}
 .btn.ghost{background:#f1f4f2;color:var(--ink)}
 .btn.line{background:#fff;color:var(--felt);border:1.5px solid var(--felt-m)}
 .btn.dark{background:var(--ink);color:#fff}
 .btn.gold{background:var(--gold);color:#3a2a00}
 .btn.danger{background:#fdecea;color:var(--red)}
-.btn.sm{min-height:34px;padding:0 11px;font-size:calc(13px*var(--fs));border-radius:9px}
+.btn.sm{min-height:calc(23px*var(--fs));padding:0 10px;font-size:calc(9.5px*var(--fs));border-radius:9px}
+.btn.sm.attedit{font-size:calc(8.5px*var(--fs));min-height:calc(21px*var(--fs));padding:0 9px}
 .btn[disabled]{opacity:.45;pointer-events:none}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:6px 11px;border-radius:999px;background:#f1f4f2;font-size:calc(13px*var(--fs));font-weight:600;color:var(--ink2);border:1.5px solid transparent}
 .chip.on{background:var(--felt-l);color:var(--felt);border-color:var(--felt-m)}
@@ -134,11 +135,11 @@ nav.tabs .dot{position:absolute;top:4px;right:calc(50% - 18px);width:8px;height:
 table.rt{width:100%;border-collapse:collapse;font-size:calc(14px*var(--fs));text-align:center}table.rt th,table.rt td{border:1px solid #dfe6e2;padding:7px 4px}
 table.rt th{background:#f3f6f4;font-size:calc(12.5px*var(--fs));color:var(--ink2)}table.rt td.m{background:#e3f3ea;font-weight:700}table.rt td.s{background:#f3faf6;font-weight:600}table.rt td.done::after{content:' ✓';color:var(--felt);font-size:calc(11px*var(--fs))}
 .lnk{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 12px;border-radius:10px;font-weight:600;font-size:calc(13.5px*var(--fs));text-decoration:none;border:1.5px solid var(--line);color:var(--ink);background:#fff}
-.optgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.optgrid .opt{position:relative;padding:0 10px;min-height:calc(40px*var(--fs));display:flex;align-items:center;gap:7px;line-height:1.2;text-align:left;font-size:calc(12px*var(--fs));font-weight:600;color:var(--ink);border-radius:11px}
-.optgrid .opt .oi{flex:none;width:1.3em;text-align:center}.optgrid .opt .on2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.optgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.optgrid .opt{position:relative;padding:0 6px;min-height:calc(23px*var(--fs));display:flex;align-items:center;gap:3px;line-height:1.2;text-align:left;font-size:calc(8.4px*var(--fs));font-weight:600;color:var(--ink);border-radius:9px}
+.optgrid .opt .oi{flex:none;width:1.25em;text-align:center}.optgrid .opt .on2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
 .optgrid .opt.on{color:var(--felt)}.optgrid .opt.rec{border-color:#e7c14a}.optgrid .opt.rec.on{border-color:var(--felt)}
-.optgrid .opt .recb{position:absolute;top:-8px;right:8px;background:#f6d860;color:#5c4400;font-size:calc(9.5px*var(--fs));font-weight:700;padding:1px 7px;border-radius:999px;line-height:1.5}
+.optgrid .opt .recb{position:absolute;top:-7px;right:5px;background:#f6d860;color:#5c4400;font-size:calc(7px*var(--fs));font-weight:700;padding:1px 7px;border-radius:999px;line-height:1.5}
 .optgrid{row-gap:10px}
 .infotog{flex:none;font-size:calc(12px*var(--fs));font-weight:600;color:var(--blue);padding:2px 0;white-space:nowrap}
 #pvHead{scroll-margin-top:calc(70px*var(--fs) + 14px)}
@@ -1151,7 +1152,7 @@ function renderToday(){
     <div class="row wrap" style="gap:6px;margin-bottom:6px">${['main','sub','flash'].map(k=>`<button class="chip ${meta.kind===k?'on':''}" data-kind="${k}">${KIND[k]}</button>`).join('')}
       ${meta.kind!=='flash'?`<select id="dRound" style="width:auto;padding:6px 10px;font-size:calc(14px*var(--fs));border-radius:999px">${Array.from({length:Math.max(nR,meta.round)},(_,i)=>`<option value="${i+1}" ${meta.round===i+1?'selected':''}>${i+1}라운드</option>`).join('')}</select>`:''}</div>
     <p class="small" style="margin:0 0 12px;color:${meta.kind==='flash'?'var(--blue)':'var(--ink3)'}">${meta.auto?'📅 달력 일정 기준으로 자동 선택했어요':'✋ 직접 선택했어요 · <button class="b" id="btnMetaAuto" style="color:var(--felt);text-decoration:underline">자동으로</button>'}${meta.kind==='flash'?' · 번개는 친선 경기라 승점에 반영되지 않아요':''}${meta.kind==='sub'&&n<num(S.rules.subMin,4)?` · <b style="color:var(--red)">부모임은 ${S.rules.subMin}명 이상이어야 승점 반영</b>`:''}</p>`;
-  if(!showGrid){h+=`<div class="row between" style="gap:10px"><div class="grow"><span class="b" style="color:var(--felt)">참석 ${n}명</span><div class="small muted" style="margin-top:2px">${D.attendees.map(mName).map(esc).join(', ')}</div></div><button class="btn ghost sm" id="btnAttEdit" style="flex:none">참석자 수정</button></div></div>`}
+  if(!showGrid){h+=`<div class="row between" style="gap:10px;align-items:center"><span class="b" style="color:var(--felt)">참석 ${n}명</span><button class="btn ghost sm attedit" id="btnAttEdit" style="flex:none">참석자 수정</button></div><div class="small muted" style="margin-top:4px">${D.attendees.map(mName).map(esc).join(', ')}</div></div>`}
   else{h+=`<div class="row between" style="margin-bottom:10px"><div class="row" style="gap:6px"><button class="btn ghost sm" id="allOn">전체 참석</button><button class="btn ghost sm" id="allOff">선택 해제</button></div>
     <span class="b" style="color:var(--felt);font-size:calc(18px*var(--fs))">${n}<span class="small muted"> / ${act.length}명</span></span></div>
     ${started?'<p class="small muted" style="margin:-4px 0 10px">늦게 온 회원을 추가하면 다음 경기부터 들어가요. 이미 경기한 사람은 여기서 뺄 수 없어요.</p>':''}
@@ -1750,7 +1751,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-36 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-37 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

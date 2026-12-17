@@ -1301,10 +1301,10 @@ const VIEWS=['rank','cal','notice','today','rules','album','settings'];
 /* 휴대폰: 화면을 좌우로 밀면 아래 탭을 옆으로 이동 (처음·끝은 반대쪽으로 이어짐). 가로로 밀리는 표·칩·창·입력칸 안에서는 무시 */
 (()=>{let sx=0,sy=0,st=0,ok=false;
   const hScroll=el=>{for(;el&&el!==document.body;el=el.parentElement){const cs=getComputedStyle(el);if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+2)return true}return false};
-  addEventListener('touchstart',e=>{const t=e.target;ok=e.touches.length===1&&!$('.ov')&&!$('.lb')&&!t.closest('input,textarea,select,[contenteditable],#tabs')&&!hScroll(t);
+  addEventListener('touchstart',e=>{const t=e.target;ok=e.touches.length===1&&!$('.ov')&&!$('.lb')&&!t.closest('input,select,[contenteditable],#tabs')&&!hScroll(t);
     if(ok){sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()}},{passive:true});
   addEventListener('touchend',e=>{if(!ok)return;ok=false;const c=e.changedTouches[0],dx=c.clientX-sx,dy=c.clientY-sy;
-    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||Date.now()-st>700||$('.ov'))return;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*2||Date.now()-st>700||$('.ov'))return;const ae=document.activeElement;if(ae&&ae.tagName==='TEXTAREA'&&ae.selectionStart!==ae.selectionEnd||String(getSelection()||''))return;
     const L=$$('#tabs button').filter(b=>b.offsetParent).map(b=>b.dataset.v),i=L.indexOf(VIEW);if(i<0||L.length<2)return;
     go(L[(i+(dx<0?1:-1)+L.length)%L.length])},{passive:true})})();
 addEventListener('popstate',()=>{$$('.ov').forEach(o=>o.remove());$('#app').inert=false;const v=openNoticeHash(location.hash.slice(1));go(VIEWS.includes(v)?v:'rank',true)});
@@ -2628,7 +2628,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-74 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-75 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

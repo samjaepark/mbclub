@@ -322,8 +322,10 @@ h1,h2,h3{text-wrap:balance}
 .game:first-child{border-top:0;padding-top:2px}
 .game-h{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:calc(14px*var(--fs));line-height:1;font-weight:700}
 .g-no{padding:6px 10px;border-radius:6px;background:var(--felt);color:#fff}
-.g-tb{margin-left:auto;padding:0 2px;font-size:.72em;font-weight:500;color:rgba(25,31,40,.42)}
-.g-no.g2{background:#2b5fb8}.g-no.g3{background:#7a5ad6}
+.g-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.g-main{min-width:0}.g-row .line2{margin-right:0}
+.hrow{scroll-margin-top:58px}.g-tb.tm{padding-top:10px!important}
+.g-tb{padding:3px 2px 0;font-size:calc(10px*var(--fs));line-height:1;font-weight:500;color:rgba(25,31,40,.42);white-space:nowrap}
+.g-no{background:#d9a21b;color:#3a2a00}.g-no.g2{background:#b8433a;color:#fff}.g-no.g3{background:#5b6b64;color:#fff}
 .line2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;margin:0 -10px;font-size:min(var(--hg,17px),calc(15.5px*var(--fs)));line-height:1.3}
 .side{display:flex;justify-content:center;min-width:0;padding:8px 0;border-radius:8px;background:var(--soft);color:var(--ink2);font-weight:600}
 .side.won{background:#d3e9de;color:var(--felt-dd);font-weight:800}
@@ -1310,8 +1312,8 @@ const VIEWS=['rank','cal','notice','today','rules','album','settings'];
 addEventListener('popstate',()=>{$$('.ov').forEach(o=>o.remove());$('#app').inert=false;const v=openNoticeHash(location.hash.slice(1));go(VIEWS.includes(v)?v:'rank',true)});
 /* #notice-2026-10-20 → 회원이 보는 공지 화면 */
 /* #notice-날짜-att → 그 공지를 열고 참석표 칸으로 바로 이동 */
-let N_ATT=false,TODAY_JUMP=null;
-function openNoticeHash(h){const tj=h.match(/^today-(?:g(\d+)|result)$/);if(tj){TODAY_JUMP=tj[1]?'round-'+(tj[1]-1):'scoreCard';return'today'}const m=h.match(/^notice-(\d{4}-\d\d-\d\d)(-att)?$/);N_READ=m&&!VIEWER?m[1]:null;N_ATT=!!(m&&m[2]);return m?'notice':h}
+let N_ATT=false,TODAY_JUMP=null,MEET_JUMP=null;
+function openNoticeHash(h){const mj=h.match(/^meet-(\d{4}-\d\d-\d\d)$/);if(mj){MEET_JUMP=mj[1];return'rank'}const tj=h.match(/^today-(?:g(\d+)|result)$/);if(tj){TODAY_JUMP=tj[1]?'round-'+(tj[1]-1):'scoreCard';return'today'}const m=h.match(/^notice-(\d{4}-\d\d-\d\d)(-att)?$/);N_READ=m&&!VIEWER?m[1]:null;N_ATT=!!(m&&m[2]);return m?'notice':h}
 function go(v,fromHistory){if(!fromHistory)N_READ=null;if(!fromHistory&&!VIEWER&&v!==VIEW)try{history.pushState(null,'',v==='rank'?location.pathname+location.search:'#'+v)}catch(e){}
   VIEW=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('#tabs button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -2167,7 +2169,7 @@ function bindToday(){
     const n=D.rounds.length;toast(n>S.rules.gamesPerDay?`${n}경기는 친선 경기예요 (점수 미반영)`:`${n}경기 대진 확정!`);
     setTimeout(()=>$('#round-'+(n-1))?.scrollIntoView({behavior:'smooth',block:'start'}),60)};
   $$('[data-share]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.share;shareText(roundText(D,ri),`${ri+1}경기 대진표`,['today-g'+(ri+1),`👉 ${ri+1}경기 대진표 보기`])});
-  $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘의 결과',['today-result','👉 오늘의 결과 보기']));
+  $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘의 결과',['meet-'+D.date,'👉 오늘의 결과 보기']));
   $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);swapRound=-1;previewCache=null;save();renderToday()});
   $$('[data-reshuffle]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.reshuffle;const rd=D.rounds[ri];
     const has=rd.tables.some(t=>t.win||(t.order&&t.order.length));
@@ -2229,6 +2231,7 @@ function renderHistory(){
   const yrow=show=>`<div class="toolbar"><div class="row wrap" style="gap:6px">${show?seasons.map(y=>`<button class="chip ${y===histYear?'on':''}" data-hy="${y}" aria-pressed="${y===histYear}">${y}년</button>`).join(''):`<span class="small muted">${histView==='list'?'누르면 대진표와 점수가 나와요':histYear+'년'}</span>`}</div>${xbtn}</div>`;
   const tabs=tabs0+(histView!=='list'?yrow(seasons.length>1):'');const ychips=yrow(seasons.length>1);
   const bindTop=()=>{$('#btnXlsx')?.addEventListener('click',()=>exportXlsx(seasons));$$('[data-hv]',el).forEach(b=>b.onclick=()=>{histView=b.dataset.hv;renderHistory()});$$('[data-hy]',el).forEach(b=>b.onclick=()=>{histYear=b.dataset.hy;renderHistory()})};
+  if(MEET_JUMP)histView='list';
   if(histView==='season'){el.innerHTML=tabs+seasonStatsHTML(seasons);bindTop();bindSeasonStats(el);return}
   if(histView==='member'){el.innerHTML=tabs+memberHistHTML(seasons);bindTop();$$('[data-mh]',el).forEach(b=>b.onclick=()=>memberSeasonsModal(b.dataset.mh,seasons));return}
   const ms=sortedMeetings().filter(m=>yOf(m.date)===histYear);
@@ -2242,6 +2245,10 @@ function renderHistory(){
   bindTop();
   fitGames();
   $$('[data-open]',el).forEach(b=>b.onclick=()=>b.setAttribute('aria-expanded',String(!$('#h-'+b.dataset.open).classList.toggle('hide'))));
+  if(MEET_JUMP){const d=MEET_JUMP,mt=sortedMeetings().filter(m=>m.date===d).pop();
+    if(mt){const y=yOf(d);if(histYear!==y){histYear=y;return renderHistory()}MEET_JUMP=null;const b=$(`[data-open="${CSS.escape(mt.id)}"]`,el);
+      if(b){$('#h-'+mt.id).classList.remove('hide');b.setAttribute('aria-expanded','true');fitGames();setTimeout(()=>b.closest('.hrow').scrollIntoView({block:'start'}),150)}}
+    else if(!cloudOn()||SYNC.fresh){MEET_JUMP=null;toast('그날 모임 기록이 아직 저장되지 않았어요',3000)}}
   $$('[data-del]',el).forEach(b=>b.onclick=async()=>{if(await ask('이 모임 기록을 삭제할까요? 순위에서도 빠져요.','삭제',true)){S.meetings=S.meetings.filter(m=>m.id!==b.dataset.del);save();renderHistory();toast('삭제했어요')}});
   $$('[data-edit]',el).forEach(b=>b.onclick=async()=>{
     if(S.draft&&S.draft.rounds.length&&!(await ask('[오늘 모임]에 진행 중인 대진표가 있어요. 이 기록 수정으로 바꿀까요?')))return;
@@ -2294,7 +2301,7 @@ function gameLineHTML(t,m){
 /* 2:2 대진이 한 줄에 들어가는 가장 큰 글씨를 찾아 기록 탭 전체(개인전 포함)에 똑같이 적용 */
 function fitGames(){const el=$('#v-history');if(!el||VIEW!=='rank'||!S||VIEWER)return;
   const lines=S.meetings.flatMap(m=>(m.rounds||[]).flatMap(r=>r.tables.filter(t=>t.type==='team').map(t=>gameLineHTML(t,m))));
-  const box=document.createElement('div');box.className='hfit';box.innerHTML=lines.join('');el.appendChild(box);
+  const box=document.createElement('div');box.className='hfit';box.style.paddingRight='70px';box.innerHTML=lines.join('');el.appendChild(box);
   const fs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||1;let px=Math.round(18*fs);const fits=[...box.querySelectorAll('.side')];
   for(;px>12;px-=.5){box.style.setProperty('--hg',px+'px');if(fits.every(x=>x.firstElementChild.offsetWidth<=x.clientWidth-8))break}
   box.remove();el.style.setProperty('--hg',px+'px')}
@@ -2303,7 +2310,8 @@ function meetingDetailHTML(m,pts){
   let h=(m.points||m.note)?`<div class="rt rt-sm" style="margin:6px 0 10px">${richText([m.points?'대진표 없이 점수만 입력한 기록이에요.':'',m.note?'· '+m.note:''].filter(Boolean).join('\n'))}</div>`:'';
   h+=m.rounds.map((rd,ri)=>rd.tables.map((t,ti)=>{
     const none=t.type==='team'?!t.win:!(t.order||[]).length;
-    return`<div class="game"><div class="game-h">${ti?'':`<span class="g-no ${ri?'g'+Math.min(ri+1,3):''}">${ri+1}경기</span>`}<span class="g-tb">${ti+1}번 테이블</span>${ri>=S.rules.gamesPerDay?'<span class="pill gray">친선</span>':''}${none?'<span class="pill gray">결과 없음</span>':''}</div>${gameLineHTML(t,m)}</div>`}).join('')).join('');
+    const hd=`${ti?'':`<span class="g-no ${ri?'g'+Math.min(ri+1,3):''}">${ri+1}경기</span>`}${ri>=S.rules.gamesPerDay&&!ti?'<span class="pill gray">친선</span>':''}${none?'<span class="pill gray">결과 없음</span>':''}`;
+    return`<div class="game">${hd?`<div class="game-h">${hd}</div>`:''}<div class="g-row"><div class="g-main">${gameLineHTML(t,m)}</div><span class="g-tb ${t.type==='team'?'tm':''}">${ti+1}번 테이블</span></div></div>`}).join('')).join('');
   // 참석자 + 불참 점수를 받은 회원(불참·합류 전)까지 함께
   const isSub=meetMeta(m).kind!=='main';   // 부모임·번개는 불참 점수를 따로 보여주지 않음 (주모임에 반영)
   const list=Object.entries(pts).filter(([,v])=>v.att||(!isSub&&v.p>0)).sort((a,b)=>(b[1].p??-1)-(a[1].p??-1)||b[1].w-a[1].w||(b[1].att?1:0)-(a[1].att?1:0));const rk=denseRanks(list.map(([,v])=>v.p??-1));
@@ -2628,7 +2636,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-75 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-76 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

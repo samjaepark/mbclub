@@ -470,6 +470,10 @@ nav.tabs button[data-v=today]{flex:1.35}
 .acts-bar .btn{padding:0 6px;font-size:min(calc(15px*var(--fs)),4.3vw)}
 @media (max-width:359px){.acts-bar .btn .ic{display:none}.podium .nm{font-size:min(calc(17px*var(--fs)),5.6vw)}.podium .score{font-size:min(calc(34px*var(--fs)),10vw)}}
 .pod .mt{font-size:min(calc(14px*var(--fs)),4.2vw)}
+header.top{gap:8px;padding-right:8px}
+header.top .icon-btn{width:44px;padding:0;flex:none}
+.club p{white-space:nowrap;font-size:min(calc(13.5px*var(--fs)),3.9vw);letter-spacing:-.02em}
+@media (max-width:385px){header.top:has(#syncBadge:not(.hide)) .logo{display:none}}
 </style>
 </head>
 <body>
@@ -2051,7 +2055,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-41 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-42 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

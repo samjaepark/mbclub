@@ -474,11 +474,36 @@ header.top{gap:8px;padding-right:8px}
 header.top .icon-btn{width:44px;padding:0;flex:none}
 .club p{white-space:nowrap;font-size:min(calc(13.5px*var(--fs)),3.9vw);letter-spacing:-.02em}
 @media (max-width:385px){header.top:has(#syncBadge:not(.hide)) .logo{display:none}}
+/* ===== 공지 ===== */
+.n-seg{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
+#v-notice span.f{display:block;margin:14px 0 6px;font-size:calc(14.5px*var(--fs));font-weight:700;color:var(--ink2)}
+.n-tip{margin:0}
+.n-ta{display:block;width:100%;min-height:120px;resize:none;overflow:hidden;font-size:calc(16px*var(--fs));line-height:1.6;background:var(--soft)}
+.n-acts{display:flex;gap:8px;margin-top:12px}.n-acts .btn{flex:1 1 0;min-width:0;padding:0 8px}.n-acts .kko{flex-grow:1.7}
+.n-more{margin-top:10px}.n-more summary{gap:8px;font-weight:700;color:var(--felt);list-style:none}.n-more summary::-webkit-details-marker{display:none}
+.n-more .field{margin-top:10px}
+#v-notice input[type=checkbox]{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--felt)}#v-notice label.row{min-height:44px;cursor:pointer}
+.n-read{white-space:pre-wrap;font-size:calc(17px*var(--fs));line-height:1.7}
+.n-form{white-space:pre-wrap;background:var(--soft);border-radius:var(--r);padding:16px;margin-bottom:12px;font-size:calc(16px*var(--fs));line-height:1.6}
+.n-when{font-size:calc(19px*var(--fs));line-height:1.35}.n-dd{font-size:calc(44px*var(--fs));line-height:1;color:var(--gold);white-space:nowrap}
+body.fs-xl .n-acts{flex-direction:column}body.fs-xl .n-acts .btn{flex:none}
+#v-notice a.btn{text-decoration:none}
+.n-cnt{font-weight:600;color:var(--ink3);margin-left:4px}
+.mb h4{margin:16px 0 8px;font-size:calc(15px*var(--fs));color:var(--ink2)}.mb h4:first-child{margin-top:0}
+.n-g{display:block;width:100%;text-align:left;padding:12px 14px;min-height:44px;border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--edge);line-height:1.5;margin-bottom:8px;font-size:calc(15.5px*var(--fs))}
+.n-g:hover{background:var(--soft)}.n-g.on{box-shadow:inset 0 0 0 2px var(--felt);background:var(--felt-l)}
+.motto{margin:0;background:var(--felt-d);color:#fff;text-align:center;padding:26px 16px 24px;white-space:normal;word-break:keep-all;text-wrap:balance}
+.motto p{margin:0;font-size:min(calc(16px*var(--fs)),5vw);line-height:1.65;color:#dfeae4}
+.motto .m-top{font-size:min(calc(17px*var(--fs)),5vw);font-weight:800;color:#fff;margin-bottom:8px}
+.motto .m-end{font-size:min(calc(24px*var(--fs)),8vw);font-weight:800;color:var(--gold);line-height:1.3;margin-top:10px}
+.rlist+.motto{margin-top:8px}
+.n-read .motto{margin:20px calc(var(--pad)*-1)}
+.n-read a{color:var(--felt);font-weight:700;word-break:break-all}
 </style>
 </head>
 <body>
 <!-- 아이콘: Lucide (ISC) / 점수 글꼴: Barlow Condensed (SIL OFL 1.1) -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-a-large-small" viewBox="0 0 24 24"><path d="M21 14h-5" /> <path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16" /> <path d="M4.5 13h6" /> <path d="m3 16 4.5-9 4.5 9" /></symbol><symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" /></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4" /> <path d="M16 2v4" /> <rect width="18" height="18" x="3" y="4" rx="2" /> <path d="M3 10h18" /> <path d="M8 14h.01" /> <path d="M12 14h.01" /> <path d="M16 14h.01" /> <path d="M8 18h.01" /> <path d="M12 18h.01" /> <path d="M16 18h.01" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="1" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="7 10 12 15 17 10" /> <line x1="12" x2="12" y1="15" y2="3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /> <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /> <path d="m18 2 4 4-4 4" /> <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /> <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /> <path d="m18 14 4 4-4 4" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18" /> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /> <line x1="10" x2="10" y1="11" y2="17" /> <line x1="14" x2="14" y1="11" y2="17" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /> <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /> <path d="M4 22h16" /> <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /> <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /> <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-a-large-small" viewBox="0 0 24 24"><path d="M21 14h-5" /> <path d="M16 16v-3.5a2.5 2.5 0 0 1 5 0V16" /> <path d="M4.5 13h6" /> <path d="m3 16 4.5-9 4.5 9" /></symbol><symbol id="i-arrow-left-right" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4" /> <path d="M4 7h16" /> <path d="m16 21 4-4-4-4" /> <path d="M20 17H4" /></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14" /> <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" /></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><path d="M8 2v4" /> <path d="M16 2v4" /> <rect width="18" height="18" x="3" y="4" rx="2" /> <path d="M3 10h18" /> <path d="M8 14h.01" /> <path d="M12 14h.01" /> <path d="M16 14h.01" /> <path d="M8 18h.01" /> <path d="M12 18h.01" /> <path d="M16 18h.01" /></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></symbol><symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="1" /></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" /></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <polyline points="12 6 12 12 16 14" /></symbol><symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /> <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <polyline points="7 10 12 15 17 10" /> <line x1="12" x2="12" y1="15" y2="3" /></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /> <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" /></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="M12 5v14" /></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" /> <path d="m18 2 4 4-4 4" /> <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2" /> <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" /> <path d="m18 14 4 4-4 4" /></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18" /> <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /> <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /> <line x1="10" x2="10" y1="11" y2="17" /> <line x1="14" x2="14" y1="11" y2="17" /></symbol><symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol><symbol id="i-trophy" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" /> <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" /> <path d="M4 22h16" /> <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" /> <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" /> <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" /></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol><symbol id="i-megaphone" viewBox="0 0 24 24"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></symbol></svg>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
 <div id="app">
   <header class="top">
@@ -498,11 +523,13 @@ header.top .icon-btn{width:44px;padding:0;flex:none}
     <section class="view" id="v-rules"></section>
     <section class="view" id="v-album"></section>
     <section class="view" id="v-settings"></section>
+    <section class="view" id="v-notice"></section>
   </main>
 
   <nav class="tabs" id="tabs" aria-label="주 메뉴">
     <button data-v="rank"><svg class="ic" aria-hidden="true"><use href="#i-trophy"/></svg>순위</button>
     <button data-v="cal"><svg class="ic" aria-hidden="true"><use href="#i-calendar-days"/></svg>달력</button>
+    <button data-v="notice"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg>공지</button>
     <button data-v="today"><svg class="ic" aria-hidden="true"><use href="#i-circle-dot"/></svg>오늘 모임</button>
     <button data-v="history"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-list"/></svg>기록</button>
     <button data-v="rules"><svg class="ic" aria-hidden="true"><use href="#i-book-open"/></svg>회칙</button>
@@ -1078,14 +1105,16 @@ function labelFields(root){$$('label.f:not([for])',root).forEach(l=>{const f=l.n
 new MutationObserver(()=>labelFields($('#main'))).observe($('#main'),{childList:true,subtree:true});
 let VIEW='rank',VIEWER=null; // VIEWER: 공유 링크로 열린 읽기 전용 요약
 /* 화면마다 주소(#history 등)를 남겨 휴대폰의 뒤로 가기로 이전 화면에 돌아오게 함 */
-const VIEWS=['rank','cal','today','history','rules','album','settings'];
-addEventListener('popstate',()=>{$$('.ov').forEach(o=>o.remove());$('#app').inert=false;const v=location.hash.slice(1);go(VIEWS.includes(v)?v:'rank',true)});
-function go(v,fromHistory){if(!fromHistory&&!VIEWER&&v!==VIEW)try{history.pushState(null,'',v==='rank'?location.pathname+location.search:'#'+v)}catch(e){}
+const VIEWS=['rank','cal','notice','today','history','rules','album','settings'];
+addEventListener('popstate',()=>{$$('.ov').forEach(o=>o.remove());$('#app').inert=false;const v=openNoticeHash(location.hash.slice(1));go(VIEWS.includes(v)?v:'rank',true)});
+/* #notice-2026-10-20 → 회원이 보는 공지 화면 */
+function openNoticeHash(h){const m=h.match(/^notice-(\d{4}-\d\d-\d\d)$/);N_READ=m&&!VIEWER?m[1]:null;return m?'notice':h}
+function go(v,fromHistory){if(!fromHistory)N_READ=null;if(!fromHistory&&!VIEWER&&v!==VIEW)try{history.pushState(null,'',v==='rank'?location.pathname+location.search:'#'+v)}catch(e){}
   VIEW=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('#tabs button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
   render(v);window.scrollTo(0,0)}
 function render(v=VIEW){renderHeader();
-  ({rank:renderRank,cal:renderCal,today:renderToday,history:renderHistory,rules:renderRules,album:renderAlbum,settings:renderSettings})[v]?.();labelFields($('#v-'+v))}
+  ({rank:renderRank,cal:renderCal,today:renderToday,history:renderHistory,rules:renderRules,album:renderAlbum,settings:renderSettings,notice:renderNotice})[v]?.();if(v!=='notice'&&S)noticeDot();labelFields($('#v-'+v))}
 function renderHeader(){
   const sm=VIEWER||null;const club=sm?sm.club:S.clubName;const sm2=sm||buildSummary();const done=sm2.dates.length;const total=sm2.total;const season=sm?sm.season:S.season;
   $('#clubName').textContent=club;document.title=club;
@@ -1111,6 +1140,217 @@ async function copyText(text){
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);toast('복사했어요. 카톡방에 붙여넣기 하세요!');return}}catch(e){}
   try{const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,text.length);const ok=document.execCommand('copy');ta.remove();if(ok){toast('복사했어요. 카톡방에 붙여넣기 하세요!');return}}catch(e){}
   modal('아래 내용을 길게 눌러 복사하세요',`<textarea rows="12" readonly>${esc(text)}</textarea>`)}
+
+/* ============ 공지 ============ */
+/* 달마다 바뀌는 인사말 [제목줄 이모티콘, [인사말…], 안부 한 줄] */
+const N_SEASON={
+ 1:['⛄',['새해가 밝았네요!\n올 한 해도 건강하고 복된 날 되시길 바랍니다~','찬 바람은 매섭지만\n새해 기운으로 힘차게 시작해 보아요~'],'추위에 감기 걸리신 분 없겠죠?'],
+ 2:['🌱',['아직 바람은 차지만\n봄이 조금씩 가까워지고 있네요~','겨울 끝자락, 따뜻한 얼굴들이\n그리워지는 2월입니다~'],'막바지 추위에 건강 잘 챙기고 계시죠?'],
+ 3:['🌸',['꽃소식과 함께\n따스한 봄이 찾아왔네요~','움츠렸던 어깨를 쭉 펴고\n새봄을 맞이하는 3월입니다~'],'일교차가 큰데 감기 조심하고 계시죠?'],
+ 4:['🌷',['여기저기 꽃이 활짝 핀\n아름다운 4월입니다~','봄볕이 참 좋은 계절,\n다들 꽃구경은 다녀오셨나요~'],'바쁜 봄날, 다들 평안하시죠?'],
+ 5:['🌿',['푸르른 5월,\n싱그러운 계절이 찾아왔네요~','나들이하기 딱 좋은\n5월이 되었습니다~'],'가정마다 웃음 가득하시죠?'],
+ 6:['☀️',['어느새 낮 기온이 훌쩍 올라\n여름이 성큼 다가왔네요~','초록이 짙어지는 6월,\n벌써 한 해의 절반이네요~'],'때 이른 더위에 지치신 분 없겠죠?'],
+ 7:['🍉',['무더위와 장마가 오가는\n한여름이 되었네요~','시원한 수박이 생각나는\n7월입니다~'],'더위에 건강 잘 챙기고 계시죠?'],
+ 8:['🌻',['뜨거운 여름의 한가운데,\n다들 시원하게 보내고 계신가요~','휴가는 잘 다녀오셨나요?\n시원한 당구장에서 만날 날이 다가왔네요~'],'더위 먹으신 분 없겠죠?'],
+ 9:['🍃',['아침저녁으로 선선한 바람이 부는\n9월이 되었네요~','길었던 더위가 한풀 꺾이고\n하늘이 높아졌네요~'],'환절기 건강 잘 챙기고 계시죠?'],
+ 10:['🍁',['찬 바람이 부는\n가을이 찾아왔네요~','단풍이 곱게 물드는\n10월이 되었습니다~'],'환절기 감기로 고생하시는 분 없겠죠?'],
+ 11:['🍂',['낙엽이 지고\n가을이 깊어 가는 11월이네요~','따뜻한 국물이 생각나는\n11월이 되었습니다~'],'부쩍 추워진 날씨에 건강하시죠?'],
+ 12:['🎄',['어느덧 한 해의 마지막 달,\n12월이 되었네요~','거리마다 성탄 불빛이 반짝이는\n12월입니다~'],'한 해 마무리로 바쁘셔도 건강이 먼저인 거 아시죠?']};
+/* 계절 인사말: 계절마다 10개씩 40개 (그 계절 석 달 어느 때 써도 되는 글) */
+const N_GREET={
+ spring:['겨우내 움츠렸던 몸과 마음이\n기지개를 켜는 봄이네요~','창문을 열면 봄바람이\n먼저 인사하는 요즘입니다~','길가에 핀 작은 꽃 하나에도\n마음이 환해지는 계절이네요~','따뜻한 햇살 덕분에\n발걸음이 가벼워지는 봄날입니다~','새순이 돋듯 우리 모임에도\n새 힘이 돋아나는 봄이네요~',
+  '봄볕처럼 따뜻한 소식이\n가정마다 가득하길 바랍니다~','얇은 겉옷 하나 걸치고\n걷기 좋은 계절이 왔네요~','봄나물 향에\n입맛도 살아나는 요즘입니다~','바쁜 걸음 잠시 멈추고\n하늘 한번 올려다보기 좋은 봄이네요~','만물이 깨어나는 봄,\n잠자던 큐도 깨울 때가 되었습니다~'],
+ summer:['시원한 냉면 한 그릇이\n절로 생각나는 계절이네요~','햇볕은 뜨겁지만\n마음만은 시원한 여름 보내고 계신가요~','그늘 한 자락, 바람 한 점이\n고마운 계절입니다~','얼음 동동 띄운 커피 없이는\n하루가 길게 느껴지는 요즘이네요~','초록이 가장 짙은 계절,\n우리 우정도 짙어지는 여름입니다~',
+  '더울수록 시원한 당구장이\n최고의 피서지 아니겠습니까~','여름밤의 선선한 바람처럼\n반가운 소식 전해 드려요~','땀 흘린 하루 끝에\n쉼이 있는 저녁 보내고 계신가요~','더위에 지치기 쉬운 요즘,\n서로의 안부가 힘이 되네요~','매미 소리보다 반가운\n모임 소식 들고 왔습니다~'],
+ autumn:['하늘은 높고 바람은 선선한,\n걷기 좋은 가을이네요~','풍성한 열매처럼\n감사할 일이 많아지는 가을입니다~','아침 공기가 제법 차가워져\n겉옷을 챙기게 되는 요즘이네요~','노을이 유난히 고운 계절,\n반가운 얼굴들이 떠오르네요~','책 읽기도, 기도하기도,\n당구 치기도 좋은 가을입니다~',
+  '가을바람에 실어\n반가운 모임 소식 전합니다~','따뜻한 차 한 잔이\n잘 어울리는 계절이 되었네요~','익어 가는 가을처럼\n우리 우정도 깊어 가는 요즘입니다~','바람결이 달라지니\n보고 싶은 얼굴들도 많아지네요~','수고한 만큼 거두는 계절,\n땀 흘린 모든 분들 응원합니다~'],
+ winter:['코끝이 찡한 겨울,\n따뜻한 안부 먼저 전합니다~','호호 불어 먹는 군고구마가\n생각나는 계절이네요~','날은 추워도\n마음만은 따끈한 겨울 보내고 계신가요~','두꺼운 외투를 꺼내 입고\n종종걸음 치게 되는 요즘입니다~','찬 바람 불수록\n함께 모이는 온기가 그리워지네요~',
+  '뜨끈한 국물에 밥 한 그릇,\n함께 나누고 싶은 계절입니다~','해가 짧아진 만큼\n서로를 더 챙기게 되는 겨울이네요~','눈 소식보다 반가운\n모임 소식 들고 왔습니다~','언 손 녹여 줄 따뜻한 당구장에서\n만날 날이 다가왔네요~','몸은 움츠러들어도\n마음은 활짝 펴는 겨울 되세요~']};
+const N_CARE={spring:['바쁜 봄날, 다들 평안하시죠?','일교차가 큰데 감기 조심하고 계시죠?','나른한 봄날, 기운 내고 계시죠?','가정과 일터 모두 평안하시죠?'],
+ summer:['더위에 건강 잘 챙기고 계시죠?','더위 먹으신 분 없겠죠?','물 자주 드시고 계시죠?','가정과 일터 모두 평안하시죠?'],
+ autumn:['환절기 건강 잘 챙기고 계시죠?','환절기 감기로 고생하시는 분 없겠죠?','가을 타시는 분은 없겠죠?','가정과 일터 모두 평안하시죠?'],
+ winter:['추위에 감기 걸리신 분 없겠죠?','따뜻하게 입고 다니시죠?','빙판길 조심하고 계시죠?','가정과 일터 모두 평안하시죠?']};
+const seasonOf=mo=>mo<3||mo>11?'winter':mo<6?'spring':mo<9?'summer':'autumn';
+const N_SEASON_KO={spring:'봄',summer:'여름',autumn:'가을',winter:'겨울'};
+/* 그 달 전용 인사말 + 계절 인사말 */
+const greetsOf=mo=>[...N_SEASON[mo][1],...N_GREET[seasonOf(mo)]];
+const N_NEWS={4:'젊은부부학교가 진행되는 4월..\n함께 기도함으로 하나되는 우리 되어요!',10:'젊은부부학교가 진행되는 10월..\n함께 기도함으로 하나되는 우리 되어요!',
+ 5:'가정의 달 5월,\n가족에게 사랑을 표현하는 한 달 되어요!',7:'7월은 수련회(물놀이·점심·당구)로 모일 수도 있어요.\n좋은 의견 있으시면 함께 남겨 주세요!',11:'추수감사절이 있는 11월,\n감사가 넘치는 한 달 되어요!',12:'성탄의 기쁨이\n모든 가정에 가득하길 기도해요!'};
+/* 올해의 핵심 문구: 공지 글, 공지 화면, 순위 화면에 함께 나옴 */
+const MOTTO_DEF='거기 계시는 하나님을 믿기에 기도!!\n나와 함께 깨어 있으라\n구하라, 찾으라, 두드리라\n"여호와 삼마"';
+const mottoOf=()=>{if(VIEWER)return VIEWER.sched?.motto??MOTTO_DEF;const y=Object.keys(S.schedules||{}).filter(y=>S.schedules[y]&&S.schedules[y].motto!=null).sort().pop();return y?S.schedules[y].motto:MOTTO_DEF};
+const N_LINE='━━━━━━━━━━';
+/* 첫 줄은 굵게, 마지막 줄은 노란 큰 글씨 */
+function mottoHTML(x){const L=String(x||'').split('\n').map(s=>s.trim()).filter(Boolean);if(!L.length)return'';
+  return`<figure class="motto" aria-label="올해의 핵심 문구">${L.map((l,i)=>`<p class="${L.length>1&&i===L.length-1?'m-end':i===0?'m-top':''}">${esc(l.replace(/^"(.+)"$/,'“$1”'))}</p>`).join('')}</figure>`}
+function mottoText(x,lv){const L=x.split('\n').map(s=>s.trim()).filter(Boolean);if(!L.length)return'';
+  if(lv){L[0]='🙏 '+L[0];if(L.length>1)L[L.length-1]='✨ '+L[L.length-1]+' ✨'}
+  return N_LINE+'\n'+L.join('\n')+'\n'+N_LINE}
+const N_INVITE={warm:['오랜만에 얼굴 보며 즐거운 시간 보내요~','함께여서 더 즐거운 시간, 기다리고 있을게요~','한 분 한 분 꼭 뵙고 싶습니다~','밥도 먹고 공도 치고, 웃음도 나눠요~','바쁘셔도 이날만은 꼭 비워 주세요~'],
+ fun:['이번 1등은 과연 누구?! 큐 닦고 모이세욧!','다마 값 제대로 보여 줄 시간입니닷!','연습하신 분도, 안 하신 분도 무조건 환영입니닷!','지난번의 아쉬움, 이번에 확 풀어 봅시닷!','쫑도 실력, 후루꾸도 실력! 다 모이세욧!']};
+const N_KINDS=[['first','첫 안내','모임 2주 전'],['remind','마감 알림','마감 이틀 전'],['day','당일 안내','모임 날']];
+const N_TONES=[['warm','다정하게'],['fun','신나게'],['short','짧게']],N_EMOS=[['0','없이'],['1','적당히'],['2','듬뿍']];
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const dowOf=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const nDay=s=>`${+s.slice(5,7)}월 ${+s.slice(8)}일(${dowOf(s)===0?'주일':'일월화수목금토'[dowOf(s)]})`;
+const nMD=s=>`${+s.slice(5,7)}/${+s.slice(8)}(${dowOf(s)===0?'주일':'일월화수목금토'[dowOf(s)]})`;
+const noticeDay=d=>addDays(d,-14);                                // 공지 보내는 날: 모임 2주 전
+const lastSunday=d=>addDays(d,-(dowOf(d)||7));                    // 작성 마감: 모임 바로 앞 주일
+function upcoming(n=3){const t=todayStr(),out=[];Object.keys(S.schedules||{}).filter(y=>S.schedules[y]).forEach(y=>Object.entries(schedEvents(S.schedules[y])).forEach(([d,e])=>{if(d>=t)out.push({d,...e,y,time:S.schedules[y].time||''})}));
+  return out.sort((a,b)=>a.d<b.d?-1:1).slice(0,n)}
+const eventOn=d=>{const y=d.slice(0,4),e=S.schedules[y]&&schedEvents(S.schedules[y])[d];return e?{d,...e,y,time:S.schedules[y].time||''}:null};
+const savedNotice=d=>S.schedules[d.slice(0,4)]?.notices?.[d]||null;
+const mealOf=()=>{const k=Object.keys(S.schedules||{}).filter(y=>S.schedules[y]?.meal).sort().pop();return k?S.schedules[k].meal:{time:'18:15',place:'대도숯불구이'}};
+const canWrite=()=>!cloudOn()||!SYNC.hasPin||pinKnownOk();
+/* 마지막 라운드 주모임 = 최종 모임: 식당, 선물, 트로피 안내가 따로 있음 */
+const isFinal=e=>!!e&&e.t==='main'&&e.r===S.schedules[e.y].rounds.length;
+const FINAL_DEF={time:'18:10',place:'갈비명가 이상 – 답십리점',addr:'서울 동대문구 천호대로 327',map:'https://naver.me/xEAy6Dlr',gift:'2만원 이내의 선물 하나'};
+const finalOf=()=>{const k=Object.keys(S.schedules||{}).filter(y=>S.schedules[y]?.final).sort().pop();return{...FINAL_DEF,...(k?S.schedules[k].final:{})}};
+/* 작년 우승·준우승: 작년 시즌 순위에서 가져옴 */
+const lastTop=(y,n)=>{if(!S.meetings.some(m=>m.date.slice(0,4)===String(y-1)))return'';return buildSummary(String(y-1)).rows.filter(x=>x.rank===n).map(x=>x.name).join(', ')};
+const greetList=d=>{const L=greetsOf(+d.slice(5,7));return isFinal(eventOn(d))?[`${d.slice(0,4)}년 마지막 모임이\n이제 곧 다가옵니다~`,...L]:L};
+/* 공지할 모임: 가까운 3개 + 최종 모임 */
+function noticeList(){const a=upcoming(3),f=upcoming(40).find(isFinal);return f&&!a.some(e=>e.d===f.d)?[...a,f]:a}
+let NT={date:null,kind:'first',tone:'warm',emo:'1',seed:0},N_READ=null;
+function sheetText(e,{lv,club,kind,sub,fin,area,hall,gt,dbl}){
+  const at=x=>sub&&NT.place?`(${area}일 경우, ${x})`:`(${x})`,names='\n  - 000, 000\n\n';
+  return`<${e.d.slice(0,4)}년 ${club}>\n${e.t==='flash'?kind:`${e.r}라운드 ${kind}`} – ${nMD(e.d)}${dbl?` ${lv?'🔥':''}${S.rules.doubleMult}배`:''}\n\n`
+    +(NT.mealTime?`${lv?'🍚':'*'} ${NT.mealTime} 식사${NT.mealPlace?at(NT.mealPlace+(NT.booked?'':' 미예약')):''}${names}`:'')
+    +`${lv?'🎱':'*'} ${gt} 게임${at(hall)}${names}${lv?'🙅':'*'} 불참 예정자${names}=> ${nMD(NT.due)}까지 작성 요망요~~!!`}
+function noticeTexts(){
+  const e=eventOn(NT.date),mo=+e.d.slice(5,7),sEmo=N_SEASON[mo][0],greets=greetList(e.d),fin=isFinal(e),sd=NT.seed,cares=[N_SEASON[mo][2],...N_CARE[seasonOf(mo)].filter(x=>x!==N_SEASON[mo][2])],care=cares[sd%cares.length],lv=+NT.emo,tone=NT.tone;
+  const E=(x,min=1)=>lv>=min?x+' ':'',T=(x,min=1)=>lv>=min?' '+x:'';
+  const club=S.clubName.replace(/클럽$/,''),kind=e.t==='flash'?'번개 모임':fin?'최종 모임':KIND[e.t],sub=e.t==='sub';
+  const vn=S.venue?.name||'당구장',hall=(vn.match(/\(([^)]+)\)/)||[])[1]||vn,area=hall.split(' ')[0];
+  const gt=(e.time||'').split('~')[0].trim()||'19:10',dbl=isDouble({date:e.d}),dd=nDay(NT.due);
+  const meal=NT.mealTime?`${NT.mealTime} 식사${NT.mealPlace?` · ${NT.mealPlace}`:''}`:'',game=`${gt} 게임 · ${hall}`;
+  const info=[`${E('📅')}${nDay(e.d)}`,meal&&E('🍚')+meal,E('🎱')+game].filter(Boolean).join('\n');
+  const news=NT.news.trim(),P=a=>a.filter(Boolean).join('\n\n');
+  const who=(n,x)=>`작년 ${x}자 ${n?n+' ':''}회원님`;
+  const prep=fin?[`[${E('🎁')}${NT.kind==='day'?'챙겨 오세요':'준비해 주세요'}]`,NT.gift&&`- ${NT.gift}씩\n  풍성한 연말, 모두 함께해요~`,
+    `- ${who(NT.champ,'우승')}\n  → 우승 트로피${T('🏆')}`,`- ${who(NT.runner,'준우승')}\n  → 준우승 트로피${T('🥈')}`,`두 분은 트로피 꼭 가져와 주세요!\n사진 멋지게 잘 나와야죠~ *^^*`].filter(Boolean).join('\n'):'';
+  if(NT.kind==='remind')return[P([`샬롬!${T('🙌')}`,
+    `${club} ${mo}월 ${kind} 참석표,\n${E('⏰')}${dd}까지 작성 부탁드려요~`,info,
+    tone==='short'?'':`아직 안 적으신 분은 참석표를 복사해서\n이름만 쏙 넣어 주세요!${T('✍️')}`,
+    fin?prep:'',
+    `못 오시는 분도 '불참'에 적어 주시면\n예약에 큰 도움이 됩니다~${T('🙏')}`]),''];
+  if(NT.kind==='day')return[P([`샬롬!${T('🙌')}`,
+    tone==='fun'?`드디어 오늘! ${club} ${mo}월 ${kind} 날입니닷!${T('🔥')}`:`오늘은 ${club} ${mo}월 ${kind} 날입니다~${T('😊')}`,info,
+    dbl?`${E('🔥')}오늘은 점수 ${S.rules.doubleMult}배! 역전의 기회입니다~`:'',
+    fin&&NT.mealTime&&NT.mealAddr?`${E('📍')}식당: ${NT.mealAddr}${NT.mealMap?'\n'+NT.mealMap:''}`:'',
+    [S.venue?.addr&&`${E('📍')}${fin?'당구장: ':''}${S.venue.addr}`,S.venue?.near&&`${E('🚇')}${S.venue.near}`,(S.venue?.parking||[]).length&&`${E('🚗')}주차: ${S.venue.parking.map(p=>p.name).join(', ')}`].filter(Boolean).join('\n'),
+    fin?prep:'',
+    `늦으시는 분은 미리 톡 주세요.\n조심히 오세요, 이따 뵙겠습니다!${T('👋')}`]),''];
+  const inv=N_INVITE[tone]||[];
+  const sheet=sheetText(e,{lv,club,kind,sub,fin,area,hall,gt,dbl});
+  if(fin)return[P([`샬롬~ *^^*${T('🎄')}${lv>1?' 🎱':''}`,
+    tone==='short'?'':greets[sd%greets.length],
+    mottoText(NT.motto,lv),news&&news+T('🙏'),
+    `${club} ${e.r}라운드 ${kind} 안내드려요~${T('📢')}\n${E('📅')}${nDay(e.d)}`,
+    [`[${E('🍚')}식사·모임 장소]`,
+     NT.mealTime&&`- ${NT.mealTime} 식사: ${NT.mealPlace}\n  (식사비는 회비에서 지출합니다)`,
+     NT.mealTime&&NT.mealAddr&&`  주소: ${NT.mealAddr}`,NT.mealTime&&NT.mealMap&&`  지도: ${NT.mealMap}`,
+     `- ${gt} 게임: ${hall}`,
+     NT.mealTime&&`- 식사가 어려우신 분들은 게임 중에\n  중국요리 시켜 드립니다!!${T('🥟',2)}`].filter(Boolean).join('\n'),
+    [`[${E('🔥')}주요 공지]`,
+     dbl?`- ${e.r}라운드 최종전은 더블전!!!\n  모든 점수가 ${S.rules.doubleMult}배입니다.`:`- 이번 ${e.r}라운드가 올해 최종전입니다!`,
+     `- 마지막 경기 결과로\n  내년 운영진이 결정됩니다!`,`- 쫄깃한 승부도 즐기고\n  우승자도 함께 축하해요~${T('🎉')}`,
+     `- 식사와 게임 참석 여부는\n  ${nDay(NT.due)}까지 꼭!\n  (식당 예약 때문입니다~)`].join('\n'),
+    prep,
+    `그럼 최종 라운드 당일에 뵙겠습니다 *^^*${T('👋')}`]),sheet];
+  const a=P([`샬롬!${T('🙌')}${T(sEmo,2)}`,
+    tone==='short'?'':greets[sd%greets.length]+T(sEmo),
+    tone==='short'?'':care+T('😊',2),
+    mottoText(NT.motto,lv),
+    news&&news+T('🙏'),
+    `${club} ${mo}월 ${kind} 안내드려요~${T('📢')}\n${info}`,
+    dbl?`${E('🔥')}이번 모임은 점수 ${S.rules.doubleMult}배! 순위가 뒤집힐 수 있어요~`:'',
+    inv.length?inv[sd%inv.length]+T(tone==='fun'?'💪':'💚',2):'',
+    `${E('✍️')}${dd}까지 모두 작성해 주시고,\n이후 당구장 예약할게요~`,
+    sub&&NT.place?`(부모임이기에 장소는 변경 가능합니다.\n다른 지역 추천이 있으면 그곳으로 추진하고,\n없으면 ${area} 예약 들어갑니닷!)`:'']);
+  return[a,sheet]}
+function setNoticeDate(d){const fin=isFinal(eventOn(d)),m=fin?finalOf():mealOf(),mo=+d.slice(5,7);const sv=savedNotice(d);
+  Object.assign(NT,{date:d,due:fin?addDays(d,-5):lastSunday(d),mealTime:m.time,mealPlace:m.place,mealAddr:m.addr||'',mealMap:m.map||'',gift:m.gift||'',booked:fin,champ:fin?lastTop(+d.slice(0,4),1):'',runner:fin?lastTop(+d.slice(0,4),2):'',news:fin?'':N_NEWS[mo]||'',motto:mottoOf(),place:true,dirty:false,seed:fin?0:+d.slice(0,4)*5%greetsOf(mo).length});
+  if(sv){NT.kind=sv.k;NT.a=sv.a;NT.b=sv.b;NT.dirty=true}else{NT.kind='first';[NT.a,NT.b]=noticeTexts()}}
+const noticeSent=d=>!!savedNotice(d)||lsGet('mbclub.noticed')===d;
+const noticeDue=()=>{const n=S&&!VIEWER&&upcoming(1)[0];return n&&n.t!=='flash'&&todayStr()>=noticeDay(n.d)&&canWrite()&&!noticeSent(n.d)?n:null};
+function markNoticed(){if(NT.kind==='first'){lsSet('mbclub.noticed',NT.date);noticeDot()}}
+function noticeDot(){const t=$('#tabs [data-v=notice]');if(!t)return;const on=!!noticeDue();let d=$('.dot',t);
+  if(on&&!d){d=document.createElement('span');d.className='dot';t.appendChild(d)}else if(!on)d?.remove();t.setAttribute('aria-label',on?'공지, 보낼 공지가 있어요':'공지')}
+const noticeUrl=d=>appUrl()+'#notice-'+d;
+/* 모임마다 2주 전 오전 10시에 울리는 달력 알림 파일 */
+function noticeIcs(){const z=s=>s.replace(/-/g,''),q=s=>s.replace(/([,;\\])/g,'\\$1');
+  const ev=upcoming(30).filter(e=>e.t!=='flash'&&noticeDay(e.d)>=todayStr()).map(e=>['BEGIN:VEVENT',`UID:notice-${e.d}@mbclub`,`DTSTAMP:${z(todayStr())}T000000Z`,`DTSTART:${z(noticeDay(e.d))}T100000`,`DTEND:${z(noticeDay(e.d))}T101500`,
+    `SUMMARY:${q(`${S.clubName} ${+e.d.slice(5,7)}월 ${KIND[e.t]} 공지 보내기`)}`,`DESCRIPTION:${q(`모임 ${nMD(e.d)}`)}\\n${appUrl()}#notice`,`URL:${appUrl()}#notice`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:공지 보내기','TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'));
+  return{n:ev.length,text:['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//mbclub//notice//KO',...ev,'END:VCALENDAR',''].join('\r\n')}}
+function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot();
+  if(N_READ)return renderNoticeRead(el);
+  const list=noticeList();
+  if(!list.length){el.innerHTML=`<div class="card"><h2>공지 만들기</h2><p class="sub">예정된 모임이 없어요. 달력에서 일정표를 먼저 추가해 주세요.</p><button class="btn block" data-goto="cal">달력으로 가기</button></div>`;return}
+  if(!list.some(e=>e.d===NT.date))setNoticeDate(list[0].d);
+  const e=eventOn(NT.date),sd=noticeDay(e.d),left=daysTo(sd),sv=savedNotice(e.d),first=NT.kind==='first',mob=!!navigator.share;
+  const seg=(k,L,cur)=>`<div class="seg n-seg" role="group">${L.map(([v,l])=>`<button data-n="${k}" data-nv="${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
+  const when=noticeSent(e.d)?'공지를 보냈어요':left>0?`${nDay(sd)}에 보내면 돼요`:left===0?'오늘이 공지 보내는 날이에요':'공지 보낼 때가 됐어요';
+  const msg=(id,t,d,v)=>`<div class="card"><h2 id="${id}L">${t}</h2><p class="sub">${d}</p><textarea id="${id}" class="n-ta" aria-labelledby="${id}L" spellcheck="false">${esc(v)}</textarea>
+    <div class="n-acts"><button class="btn ${mob?'ghost':''}" data-ncopy="${id}">${ic('copy')}복사</button>${mob?`<button class="btn kko" data-nshare="${id}">${ic('message-circle')}카톡으로 보내기</button>`:''}</div></div>`;
+  el.innerHTML=`<div class="card hero"><div class="small">${when}</div><div class="row between" style="align-items:flex-end;gap:12px"><div><div class="b n-when">${nDay(e.d)} ${esc(meetName(e))}</div></div><div class="score n-dd">${daysTo(e.d)?'D-'+daysTo(e.d):'오늘'}</div></div></div>
+  <div class="chips">${list.map(x=>`<button class="chip ${x.d===NT.date?'on':''}" data-n="date" data-nv="${x.d}" aria-pressed="${x.d===NT.date}">${+x.d.slice(5,7)}월 ${x.t==='flash'?'번개':isFinal(x)?'최종 모임':KIND[x.t]}</button>`).join('')}</div>
+  <div class="card"><h2>공지 만들기</h2><p class="sub">고르면 아래 글이 바로 바뀌어요</p>
+    <span class="f">언제 보내는 글</span>${seg('kind',N_KINDS.map(([k,l])=>[k,l]),NT.kind)}<p class="small muted n-tip">${N_KINDS.find(x=>x[0]===NT.kind)[2]}에 보내는 글이에요</p>
+    <span class="f">분위기</span>${seg('tone',N_TONES,NT.tone)}<span class="f">이모티콘</span>${seg('emo',N_EMOS,NT.emo)}
+    ${first?`${NT.tone==='short'?'<p class="small muted n-tip" style="margin-top:12px">짧게에서는 계절 인사말이 빠져요</p>':`<span class="f">인사말 <b class="n-cnt">${NT.seed%greetList(e.d).length+1} / ${greetList(e.d).length}</b></span><div class="n-acts" style="margin-top:0"><button class="btn line" data-n="seed">${ic('shuffle')}다른 인사말</button><button class="btn ghost" id="nPick">목록에서 고르기</button></div>`}`:''}
+    <details class="n-more" ${NT.open?'open':''}><summary>${ic('pencil')}핵심 문구·소식·식사·마감일 고치기</summary>
+      ${first?`<div class="field"><label class="f" for="nMotto">올해의 핵심 문구</label><textarea id="nMotto" data-nf="motto" rows="5" placeholder="비우면 공지와 순위 화면에서 빠져요">${esc(NT.motto)}</textarea></div>
+      <div class="field"><label class="f" for="nNews">이번 달 소식</label><textarea id="nNews" data-nf="news" rows="3" placeholder="예: 61기 젊은부부학교가 진행되는 10월…">${esc(NT.news)}</textarea></div>`:''}
+      <div class="row"><div class="field grow"><label class="f" for="nMT">식사 시간</label><input id="nMT" data-nf="mealTime" value="${esc(NT.mealTime)}" placeholder="비우면 식사 빠짐"></div><div class="field grow"><label class="f" for="nMP">식사 장소</label><input id="nMP" data-nf="mealPlace" value="${esc(NT.mealPlace)}"></div></div>
+      ${isFinal(e)?`<div class="field"><label class="f" for="nMA">식당 주소</label><input id="nMA" data-nf="mealAddr" value="${esc(NT.mealAddr)}"></div><div class="field"><label class="f" for="nMM">식당 지도 링크</label><input id="nMM" inputmode="url" data-nf="mealMap" value="${esc(NT.mealMap)}"></div>
+      <div class="field"><label class="f" for="nGift">준비할 선물</label><input id="nGift" data-nf="gift" value="${esc(NT.gift)}" placeholder="비우면 선물 안내 빠짐"></div>
+      <div class="row"><div class="field grow"><label class="f" for="nCh">작년 우승자</label><input id="nCh" data-nf="champ" value="${esc(NT.champ)}"></div><div class="field grow"><label class="f" for="nRu">작년 준우승자</label><input id="nRu" data-nf="runner" value="${esc(NT.runner)}"></div></div>`:''}
+      <label class="row" style="gap:10px"><input type="checkbox" id="nBook" ${NT.booked?'checked':''}> 식당을 예약했어요 (끄면 '미예약' 표시)</label>
+      <div class="field"><label class="f" for="nDue">작성 마감일</label><input id="nDue" type="date" data-nf="due" value="${NT.due}" max="${e.d}"></div>
+      ${e.t==='sub'?`<label class="row" style="gap:10px"><input type="checkbox" id="nPlace" ${NT.place?'checked':''}> 부모임 장소 추천 받기</label>`:''}</details></div>
+  ${first?msg('nA','1. 인사와 안내','먼저 이 글을 보내세요. 눌러서 고칠 수 있어요.',NT.a)+msg('nB','2. 참석표','이어서 보내면 회원들이 복사해 000 자리에 이름을 적어요.',NT.b)+`<div class="card"><h2>한 번에 복사</h2><p class="sub">인사와 안내, 참석표를 글 하나로 붙여서 보내요.</p><button class="btn line block" id="nBoth">${ic('copy')}공지와 참석표 함께 복사</button></div>`:msg('nA',NT.kind==='remind'?'마감 알림':'당일 안내','눌러서 고칠 수 있어요.',NT.a)}
+  <div class="card"><h2>공지 링크</h2><p class="sub">링크를 누르면 위 공지가 바로 열려요. 참석표 복사와 길찾기 버튼도 함께 나와요.</p>
+    <button class="btn block" id="nLink">${ic('link')}공지 저장하고 링크 복사</button>${sv?`<button class="btn ghost block" id="nOpen" style="margin-top:8px">${ic('eye')}회원 화면 보기</button>`:''}</div>
+  <div class="card"><h2>공지 보낼 날 알림</h2><p class="sub">모임 2주 전 오전 10시에 휴대폰 달력이 알려 줘요. 일정이 바뀌면 다시 넣어 주세요.</p><button class="btn line block" id="nIcs">${ic('calendar-days')}휴대폰 달력에 넣기</button></div>`;
+  const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+  $$('.n-ta',el).forEach(t=>{grow(t);t.oninput=()=>{NT[t.id==='nA'?'a':'b']=t.value;NT.dirty=true;grow(t)}});
+  const remake=async f=>{if(NT.dirty&&!(await ask('직접 고치거나 저장한 글이 새 글로 바뀌어요. 바꿀까요?','새로 만들기'))){renderNotice();return}f();NT.dirty=false;[NT.a,NT.b]=noticeTexts();const y=scrollY;renderNotice();scrollTo(0,y)};
+  $$('[data-n]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.n,v=b.dataset.nv;if(k==='date'){if(v===NT.date)return;const go2=()=>{setNoticeDate(v);renderNotice()};NT.dirty&&!savedNotice(NT.date)?ask('직접 고친 글이 사라져요. 다른 모임으로 바꿀까요?','바꾸기').then(o=>o&&go2()):go2();return}
+    remake(()=>{if(k==='seed')NT.seed=(NT.seed+1)%greetList(NT.date).length;else NT[k]=v})});
+  $('#nPick')?.addEventListener('click',()=>{const mo=+NT.date.slice(5,7),L=greetList(NT.date),n0=L.length-N_GREET[seasonOf(mo)].length,cur=NT.seed%L.length;
+    const row=(g,i)=>`<button class="n-g ${i===cur?'on':''}" data-g="${i}" aria-pressed="${i===cur}">${esc(g).replace(/\n/g,'<br>')}</button>`;
+    const m=modal('인사말 고르기',`<h4>${mo}월 인사말</h4>${L.slice(0,n0).map(row).join('')}<h4>${N_SEASON_KO[seasonOf(mo)]} 인사말</h4>${L.slice(n0).map((g,i)=>row(g,i+n0)).join('')}`);
+    $$('[data-g]',m.ov).forEach(b=>b.onclick=()=>{m.close();remake(()=>{NT.seed=+b.dataset.g})})});
+  const det=$('.n-more',el);det.ontoggle=()=>NT.open=det.open;
+  $$('[data-nf]',el).forEach(i=>i.onchange=()=>{const v=i.value.trim();if(i.dataset.nf==='due'&&!v){i.value=NT.due;return}remake(()=>{NT[i.dataset.nf]=v;if(i.dataset.nf==='motto'&&canWrite()){S.schedules[NT.date.slice(0,4)].motto=v;save()}})});
+  const bk=$('#nBook',el);if(bk)bk.onchange=()=>remake(()=>NT.booked=bk.checked);
+  const pl=$('#nPlace',el);if(pl)pl.onchange=()=>remake(()=>NT.place=pl.checked);
+  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{copyText($('#'+b.dataset.ncopy).value);if(b.dataset.ncopy==='nA')markNoticed()});
+  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{shareText($('#'+b.dataset.nshare).value);if(b.dataset.nshare==='nA')markNoticed()});
+  $('#nBoth')?.addEventListener('click',()=>{copyText(NT.a.trim()+'\n\n'+NT.b.trim());markNoticed()});
+  $('#nLink').onclick=async()=>{if(!canWrite()){if(!(await askPin('공지를 저장하려면 모임 비밀번호가 필요해요.')))return;setSync('ok')}
+    const sc=S.schedules[NT.date.slice(0,4)],old=addDays(todayStr(),-30),ns={...(sc.notices||{})};for(const d in ns)if(d<old)delete ns[d];
+    ns[NT.date]={k:NT.kind,a:NT.a,b:NT.kind==='first'?NT.b:ns[NT.date]?.b||'',at:todayStr()};sc.notices=ns;if(isFinal(eventOn(NT.date)))sc.final={time:NT.mealTime,place:NT.mealPlace,addr:NT.mealAddr,map:NT.mealMap,gift:NT.gift};else sc.meal={time:NT.mealTime,place:NT.mealPlace};save();markNoticed();
+    copyText(`${NT.emo==='0'?'':'📢 '}${S.clubName} ${+NT.date.slice(5,7)}월 ${NT.kind==='first'?'모임 공지':NT.kind==='remind'?'참석표 마감 알림':'모임 당일 안내'}\n${noticeUrl(NT.date)}`);const y=scrollY;renderNotice();scrollTo(0,y)};
+  $('#nOpen')?.addEventListener('click',()=>{N_READ=NT.date;renderNotice();scrollTo(0,0)});
+  $('#nIcs').onclick=()=>{const c=noticeIcs();if(!c.n){toast('앞으로 보낼 공지가 없어요');return}saveBlob(new Blob([c.text],{type:'text/calendar;charset=utf-8'}),'MB당스클럽_공지알림.ics').then(ok=>ok&&toast(`알림 ${c.n}개를 만들었어요. 받은 파일을 열어 달력에 추가해 주세요.`,3500))}}
+/* 글 안의 ━ 줄로 감싼 부분은 문구판으로 보여 줌 */
+const linkify=x=>esc(x).replace(/https?:\/\/[^\s<&]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+function noticeBody(x){const m=x.match(/\n*━{4,}\n([\s\S]*?)\n━{4,}\n*/);if(!m)return linkify(x);
+  return linkify(x.slice(0,m.index))+mottoHTML(m[1].replace(/🙏 ?|✨ ?/gu,''))+linkify(x.slice(m.index+m[0].length))}
+/* 회원이 링크로 여는 공지 화면 */
+function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
+  const wait=cloudOn()&&SYNC.rev<0&&SYNC.state!=='offline';if(!n&&wait)setTimeout(()=>{if(N_READ===d&&VIEW==='notice')renderNotice()},700);
+  if(!n){el.innerHTML=`<div class="card"><h2>${wait?'공지를 불러오고 있어요…':'공지를 찾을 수 없어요'}</h2><p class="sub">${wait?'잠시만 기다려 주세요.':'지난 공지이거나 아직 저장되지 않았어요. 단톡방의 글을 확인해 주세요.'}</p>${wait?'':'<button class="btn block" data-goto="cal">모임 일정 보기</button>'}</div>`;return}
+  const q=S.venue&&(S.venue.search||S.venue.name),mp=q?mapQ(q):null,dd=daysTo(d);
+  el.innerHTML=`<div class="card hero"><div class="small">${+d.slice(5,7)}월 모임 공지</div><div class="row between" style="align-items:flex-end;gap:12px"><div class="b n-when">${nDay(d)}${e?' '+esc(meetName(e)):''}</div><div class="score n-dd">${dd>0?'D-'+dd:dd===0?'오늘':'지남'}</div></div></div>
+  <article class="card n-read">${noticeBody(n.a)}</article>
+  ${n.b?`<div class="card"><h2>참석표</h2><p class="sub">복사해서 단톡방에 붙여넣고 이름을 적어 주세요. 다른 분이 먼저 적었다면 그 글을 복사해 이어서 적어 주세요.</p><div class="n-form">${esc(n.b)}</div><button class="btn block" id="nrCopy">${ic('copy')}참석표 복사</button></div>`:''}
+  ${mp?`<div class="card"><h2>오시는 길</h2><p class="sub">${esc(S.venue.name)}${S.venue.addr?'<br>'+esc(S.venue.addr):''}</p><div class="n-acts"><a class="btn line" href="${esc(mp.naver)}" target="_blank" rel="noopener">네이버 지도</a><a class="btn line" href="${esc(mp.kakao)}" target="_blank" rel="noopener">카카오맵</a></div></div>`:''}
+  <div class="card"><button class="btn ghost block" id="nrEdit">${ic('pencil')}공지 만들기 화면으로</button></div>`;
+  $('#nrCopy')?.addEventListener('click',()=>copyText(n.b));
+  $('#nrEdit').onclick=()=>{N_READ=null;try{history.replaceState(null,'','#notice')}catch(e){}setNoticeDate(eventOn(d)&&d>=todayStr()?d:(upcoming(1)[0]||{d}).d);renderNotice();scrollTo(0,0)}}
 
 /* ============ 1. 순위 ============ */
 let rankSeason=null;
@@ -1146,6 +1386,7 @@ function renderRank(){
   const exA=ex.filter(r=>r.assoc||mById(r.id)?.kind==='준'),exN=ex.filter(r=>!exA.includes(r));
   if(exN.length)h+=`<p class="note">순위 제외: 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${exN.map(rowH).join('')}</div>`;
   if(exA.length)h+=`<p class="note">준회원: 친선 경기라 순위에서 빠지고 참고 점수만 표시해요</p><div class="rlist">${exA.map(rowH).join('')}</div>`;
+  h+=mottoHTML(mottoOf());
   const of=sm.sched&&sm.sched.officers;
   if(of&&of.length)h+=`<section class="officers"><h2>${+sm.season+1}년 운영진</h2><dl>${of.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
   h+=`<p class="note">라운드마다 주모임과 부모임 중 높은 점수를 반영해요. 이름을 누르면 라운드별 점수를 볼 수 있어요.</p>`;
@@ -1172,7 +1413,7 @@ function memberDetail(sm,id){
 
 /* 공유 링크 (서버 없이 점수를 링크에 담아 보내기) */
 async function packSummary(sm){
-  const o={c:sm.club,y:sm.season,t:sm.total,d:sm.dates,L:sm.labels,r:(sm.rulesText||'').slice(0,6000),R:sm.rules,sc:sm.sched,v:sm.venue,
+  const o={c:sm.club,y:sm.season,t:sm.total,d:sm.dates,L:sm.labels,r:(sm.rulesText||'').slice(0,6000),R:sm.rules,sc:sm.sched&&{...sm.sched,notices:undefined,meal:undefined,final:undefined},v:sm.venue,
     m:sm.rows.map(r=>[r.name,r.dama,r.removed?1:0,r.per.map(x=>x?[x.p,x.a,x.w,x.g,x.pre||0,x.m??null,x.s??null]:0),r.excluded?1:0])};
   const bytes=new TextEncoder().encode(JSON.stringify(o));
   let out='j'+b64u(bytes);
@@ -2055,7 +2296,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-42 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-43 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2154,10 +2395,10 @@ async function boot(){
   const m=location.hash.match(/#s=([A-Za-z0-9_-]+)/);
   if(m){try{VIEWER=await unpackSummary(m[1]);
       $('#viewerBanner').classList.remove('hide');$('#viewerBanner').innerHTML=`공유 받은 순위표예요 (보기 전용 · ${esc(VIEWER.dates.length?VIEWER.dates[VIEWER.dates.length-1]:'')} 기준)<br><span class="small">이름을 누르면 본인 점수를 자세히 볼 수 있어요.</span>`;
-      $('#btnSettings').classList.add('hide');$$('#tabs button').forEach(b=>{if(['today','album'].includes(b.dataset.v))b.classList.add('hide')});
+      $('#btnSettings').classList.add('hide');$$('#tabs button').forEach(b=>{if(['today','album','notice'].includes(b.dataset.v))b.classList.add('hide')});
       }
     catch(e){toast(e.message==='old'?'이 휴대폰 브라우저가 오래돼 공유 링크를 열 수 없어요. 최신 버전으로 업데이트해 주세요.':'공유 링크가 손상됐어요',4000);VIEWER=null}}
-  const hv=location.hash.slice(1);go(!VIEWER&&VIEWS.includes(hv)?hv:'rank',true);if(!VIEWER)startSync()}
+  const hv=openNoticeHash(location.hash.slice(1));go(!VIEWER&&VIEWS.includes(hv)?hv:'rank',true);if(!VIEWER)startSync()}
 boot();
 </script>
 </body>

@@ -615,6 +615,12 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ar{border-bottom:1px solid var(--line)}.ar:last-child{border:0}.ar summary{list-style:none;justify-content:space-between;font-size:calc(16px*var(--fs));font-weight:600}.ar summary::-webkit-details-marker{display:none}.ar summary small{font-size:calc(13.5px*var(--fs));color:var(--ink3);margin-right:8px;font-weight:400}
 .ar summary .ic{color:var(--ink3);width:16px;height:16px}.ar[open] summary .ic{transform:rotate(90deg)}.ar .rules-text{padding:0 0 12px;font-size:calc(15.5px*var(--fs));line-height:1.6}
 
+/* 조 제목의 첫 글자와 끝 글자를 같은 자리에 맞춤 (더 긴 제목은 그대로) */
+.even{display:inline-flex;justify-content:space-between;min-width:4.2em}.even i{font-style:normal}
+/* 순위 탭의 흐린 안내 글 */
+.note.soft{text-align:center;font-size:calc(12px*var(--fs));line-height:1.45;color:#87938d;padding-block:8px}.note.soft.end{padding:0 var(--pad) 12px}.officers{padding-bottom:4px}
+.pod .nm,.pod.p1 .nm{font-weight:900}
+
 /* 앨범 */
 .ph-grid{margin:0;gap:4px}.ph-grid button{border-radius:8px}.ph-grid.one{grid-template-columns:1fr}.ph-grid.one button{aspect-ratio:16/9;border-radius:14px}
 .emp{margin:14px var(--pad);border:1.5px dashed #b9c6bf;border-radius:14px;padding:24px 16px;text-align:center;font-size:calc(15px*var(--fs));color:var(--ink3)}.emp b{display:block;font-size:calc(17px*var(--fs));color:var(--ink)}
@@ -1574,11 +1580,11 @@ function renderRank(){
   const rest=ranked.filter(r=>r.rank>3);if(rest.length)h+=`<div class="rlist">${rest.map(rowH).join('')}</div>`;
   const exA=ex.filter(r=>r.assoc||mById(r.id)?.kind==='준'),exN=ex.filter(r=>!exA.includes(r));
   if(exN.length)h+=`<p class="note">순위 제외: 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${exN.map(rowH).join('')}</div>`;
-  if(exA.length)h+=`<p class="note">준회원: 친선 경기라 순위에서 빠지고 참고 점수만 표시해요</p><div class="rlist">${exA.map(rowH).join('')}</div>`;
+  if(exA.length)h+=`<p class="note soft">준회원: 친선 경기라 순위에서 빠지고 참고 점수만 표시해요</p><div class="rlist">${exA.map(rowH).join('')}</div>`;
   h+=mottoHTML(mottoOf());
   const of=sm.sched&&sm.sched.officers;
   if(of&&of.length)h+=`<section class="officers"><h2>${+sm.season+1}년 운영진</h2><dl>${of.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
-  h+=`<p class="note">${total}라운드 중 ${done}라운드를 마쳤어요. 라운드마다 주모임과 부모임 중 높은 점수를 반영해요. 이름을 누르면 라운드별 점수를 볼 수 있어요.</p>`;
+  h+=`<p class="note soft end">${total}라운드 중 ${done}라운드를 마쳤어요. 라운드마다 주모임과 부모임 중 높은 점수를 반영해요. 이름을 누르면 라운드별 점수를 볼 수 있어요.</p>`;
   el.innerHTML=h;bindRank(sm)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;go(b.dataset.goto)});
 function bindRank(sm){
@@ -2211,7 +2217,7 @@ function renderRules(){
     <div class="card" style="padding-block:4px">${ruleLines(R).map(([k,v])=>`<div class="rl"><span>${esc(k)}</span><div>${esc(v)}</div></div>`).join('')}<p class="small muted" style="margin:6px 0 8px">${VIEWER?'공유 시점 기준이에요':'[설정]에서 바꾸면 지난 기록도 새 규칙으로 다시 계산돼요'}</p></div>`;
   const arts=ruleArts(text);
   h+=`<div class="card"><div class="row between"><h2>회칙${arts?' <span class="small muted" style="font-weight:400">누르면 펼쳐져요</span>':''}</h2>${VIEWER?'':'<button class="txtb" id="btnEditRules" style="margin-right:-6px">회칙 수정</button>'}</div>
-    ${arts?(arts.pre?`<div class="rules-text rt">${richText(arts.pre)}</div>`:'')+arts.list.map(a=>`<details class="ar"><summary><span><small>${esc(a.n)}</small>${esc(a.t)}</span>${ic('chevron-right')}</summary><div class="rules-text rt">${richText(a.b.join('\n'))}</div></details>`).join(''):`<div class="rules-text rt" style="margin-top:10px">${text?richText(text):'<span class="muted">회칙이 아직 없어요</span>'}</div>`}</div>`;
+    ${arts?(arts.pre?`<div class="rules-text rt">${richText(arts.pre)}</div>`:'')+arts.list.map(a=>`<details class="ar"><summary><span><small>${esc(a.n)}</small><span class="even" aria-label="${esc(a.t)}" role="text">${[...a.t].map(c=>`<i aria-hidden="true">${c===' '?'&nbsp;':esc(c)}</i>`).join('')}</span></span>${ic('chevron-right')}</summary><div class="rules-text rt">${richText(a.b.join('\n'))}</div></details>`).join(''):`<div class="rules-text rt" style="margin-top:10px">${text?richText(text):'<span class="muted">회칙이 아직 없어요</span>'}</div>`}</div>`;
   if(!VIEWER){h+=`<div class="card"><div class="row between"><h2>회칙 문서</h2><button class="btn sm" id="btnAddDoc"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>파일 올리기</button></div>
     <p class="sub">PDF · 워드(docx) · 파워포인트(pptx) · 한글(hwpx) · 엑셀(xlsx) · 텍스트 · 사진을 올리면 바로 펼쳐 보여줘요</p>
     <div id="docList">${S.ruleFiles.length?'':'<div class="empty" style="padding:16px">아직 올린 문서가 없어요</div>'}</div></div>`}
@@ -2499,7 +2505,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-46 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-47 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

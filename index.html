@@ -632,7 +632,7 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ib .cir{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--felt);color:#fff;transition:filter .15s}
 .ib .cir .ic{width:17px;height:17px;vertical-align:0}.ib .cir b{font-size:15px;font-weight:900;line-height:1;font-family:Arial,var(--sans)}
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
-.ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
+.ib.kko,.ib.kko:hover{background:none;color:var(--ink2)}.ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
 .ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.v-top{display:flex;align-items:center;gap:12px}.v-photo{flex:none;display:block;width:calc(92px*var(--fs));aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--soft);margin-top:6px}.v-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .ttl .dn{display:inline-block;min-width:2ch;text-align:right;font-style:normal;font-variant-numeric:tabular-nums;letter-spacing:0}
 .walk{font-weight:500;color:var(--felt);font-size:.92em}
@@ -1558,13 +1558,13 @@ function parseSheet(b){const L=String(b||'').split('\n'),sec={};let cur=null;
   const ks=ATT.map(x=>x[0]).filter(k=>sec[k]&&sec[k].row>=0);return{L,sec,ks,due:(L.find(l=>/^\s*=>/.test(l))||'').replace(/^\s*=>\s*/,'')}}
 const attNames=(p,d,k)=>{const a=attIds(d,k).map(mName);return[...p.sec[k].extra.filter(x=>!a.includes(x)),...a]};
 function filledSheet(d,b){const p=parseSheet(b),L=p.L.slice();p.ks.forEach(k=>{const n=attNames(p,d,k);L[p.sec[k].row]='  - '+(n.length?`${n.join(', ')} (${n.length}명)`:'')});return L.join('\n').trim()}
-function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class="card"><h2>참석표</h2><div class="n-form" style="margin-top:12px">${esc(b)}</div><button class="btn kko block" id="nrSend">${ic('message-circle')}확인 및 내용전달</button></div>`;
+function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class="card"><h2>참석표</h2><div class="n-form" style="margin-top:12px">${esc(b)}</div><button class="btn kko block" id="nrSend">${isMobileDev()?ic('message-circle')+'확인 및 내용전달':ic('copy')+'확인 및 내용 복사'}</button></div>`;
   const open=daysTo(d)>=0,said=new Set(p.ks.flatMap(k=>attIds(d,k))),wait=activeMembers().filter(m=>m.kind!=='준'&&!said.has(m.id)&&!p.ks.some(k=>p.sec[k].extra.includes(m.name)));
   return`<div class="card"><h2>참석표</h2><p class="sub">${open?'칸을 눌러 이름을 넣어 주세요. 다 넣은 뒤 아래 노란 버튼을 누르면 단톡방에 보낼 수 있어요.':'지난 모임이에요'}${open&&p.due?`<br><b>${esc(p.due)}</b>`:''}</p>
     <div class="att">${p.ks.map(k=>{const n=attNames(p,d,k),t=ATT.find(x=>x[0]===k)[1];return`<button class="att-r" data-attk="${k}" ${open?'':'disabled'}><span class="grow"><span class="att-h">${esc(p.sec[k].head)}</span><span class="att-n ${n.length?'':'none'}">${n.length?n.map(esc).join(', '):open?`눌러서 ${t} 넣기`:'없음'}</span></span><b class="att-c">${n.length}명</b>${open?ic('pencil'):''}</button>`}).join('')}</div>
     ${open&&wait.length?`<p class="small muted att-w">아직 답하지 않은 회원 ${wait.length}명: ${wait.map(m=>esc(m.name)).join(', ')}</p>`:''}
     ${attLocal[d]?`<p class="small att-w" style="color:var(--blue)">비밀번호를 넣지 않아 이 화면에만 적혀 있어요. 노란 버튼으로 단톡방에 꼭 보내 주세요.</p>`:''}
-    <button class="btn kko block lg" id="nrSend">${ic('message-circle')}확인 및 내용전달</button></div>`}
+    <button class="btn kko block lg" id="nrSend">${isMobileDev()?ic('message-circle')+'확인 및 내용전달':ic('copy')+'확인 및 내용 복사'}</button></div>`}
 function attPicker(d,k){const t=ATT.find(x=>x[0]===k)[1],L=activeMembers().slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')),was=new Set(attIds(d,k)),now=new Set(was);
   const other=m=>{const a=attOf(m,d);return!a?'':k==='n'?(a.m||a.g?'참석':''):a.n?'불참':a[k==='m'?'g':'m']?(k==='m'?'게임 참석':'식사 참석'):''};
   const cell=m=>{const on=now.has(m.id);return`<button class="mem ${on?'on':''}" data-pk="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${en(m.name)}</span><span class="d">${other(m)}</span></button>`};
@@ -2568,7 +2568,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-58 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-59 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

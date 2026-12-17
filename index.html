@@ -1494,7 +1494,11 @@ async function saveNotice(){if(nSaving)return;if(!canWrite()){if(!(await askPin(
 const noticeUrl=d=>appUrl()+'#notice-'+d;
 const attUrl=d=>noticeUrl(d)+'-att';   // 참석표 칸으로 바로 가는 링크
 /* 카톡은 긴 글을 접어서(전체보기) 끝에 있는 링크를 바로 못 누름 → 참석 링크를 글 맨 위에 둠 */
-const withAtt=(text,d)=>`📝 참석 남기기 (눌러서 이름 넣기)\n${attUrl(d)}\n\n${String(text).trim()}`;
+const attLine=d=>`📝 참석 남기기 (눌러서 이름 넣기)\n${attUrl(d)}`;
+const withAtt=(text,d)=>`${attLine(d)}\n\n${String(text).trim()}`;
+/* 참석표: 맨 위 제목 줄(<2027년 MB당스> / 1라운드 주모임 – 날짜) 바로 밑에 참석 링크 */
+const sheetAtt=(sheet,d)=>{const L=String(sheet).trim().split('\n');let i=L.findIndex(l=>!l.trim());if(i<0||i>3)i=0;
+  return i?[...L.slice(0,i),attLine(d),...L.slice(i)].join('\n'):withAtt(sheet,d)};
 const attWarn=()=>{if(!noticeOnline())setTimeout(()=>toast('참석 링크가 열리려면 아래 [공지 링크]에서 공지를 저장해 주세요',4000),800)};
 /* 모임마다 2주 전 오전 10시에 울리는 달력 알림 파일 */
 function noticeIcs(){const z=s=>s.replace(/-/g,''),q=s=>s.replace(/([,;\\])/g,'\\$1');
@@ -1542,9 +1546,9 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
   $$('[data-nf]',el).forEach(i=>i.onchange=()=>{const v=i.value.trim();if(i.dataset.nf==='due'&&!v){i.value=NT.due;return}remake(()=>{NT[i.dataset.nf]=v;if(i.dataset.nf==='motto'&&canWrite()){S.schedules[NT.date.slice(0,4)].motto=v;save()}})});
   const bk=$('#nBook',el);if(bk)bk.onchange=()=>remake(()=>NT.booked=bk.checked);
   const pl=$('#nPlace',el);if(pl)pl.onchange=()=>remake(()=>NT.place=pl.checked);
-  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;copyText(k==='nB'?withAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
-  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;shareText(k==='nB'?withAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
-  $('#nBoth')?.addEventListener('click',async()=>{attWarn();await shareText(withAtt(NT.a.trim()+'\n\n'+NT.b.trim(),NT.date));markNoticed()});   // 휴대폰: 카톡 공유 창 / PC: 복사
+  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;copyText(k==='nB'?sheetAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
+  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;shareText(k==='nB'?sheetAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
+  $('#nBoth')?.addEventListener('click',async()=>{attWarn();await shareText(withAtt(NT.a.trim()+'\n\n'+sheetAtt(NT.b,NT.date),NT.date));markNoticed()});   // 휴대폰: 카톡 공유 창 / PC: 복사
   renderLinkCard();
   $('#nIcs').onclick=()=>{const c=noticeIcs();if(!c.n){toast('앞으로 보낼 공지가 없어요');return}saveBlob(new Blob([c.text],{type:'text/calendar;charset=utf-8'}),'MB당스클럽_공지알림.ics').then(ok=>ok&&toast(`알림 ${c.n}개를 만들었어요. 받은 파일을 열어 달력에 추가해 주세요.`,3500))}}
 /* 글 안의 ━ 줄로 감싼 부분은 문구판으로 보여 줌 */
@@ -1608,7 +1612,7 @@ function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
   <div class="card"><button class="btn ghost block" id="nrEdit">${ic('pencil')}공지 만들기 화면으로</button></div>`;
   $$('[data-attk]',el).forEach(b=>b.onclick=()=>attPicker(d,b.dataset.attk));
   if(N_ATT&&$('#attCard',el)){N_ATT=false;setTimeout(()=>$('#attCard')?.scrollIntoView({block:'start'}),60)}
-  $('#nrSend')?.addEventListener('click',()=>shareText(withAtt(filledSheet(d,n.b),d)));
+  $('#nrSend')?.addEventListener('click',()=>shareText(sheetAtt(filledSheet(d,n.b),d)));
   $('#nrEdit').onclick=()=>{N_READ=null;try{history.replaceState(null,'','#notice')}catch(e){}setNoticeDate(eventOn(d)&&d>=todayStr()?d:(upcoming(1)[0]||{d}).d);renderNotice();scrollTo(0,0)}}
 
 /* ============ 1. 순위 ============ */
@@ -2576,7 +2580,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-63 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-64 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

@@ -1513,7 +1513,8 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
   const e=eventOn(NT.date),sd=noticeDay(e.d),left=daysTo(sd),sv=savedNotice(e.d),first=NT.kind==='first',mob=!!navigator.share;
   const seg=(k,L,cur)=>`<div class="seg n-seg" role="group">${L.map(([v,l])=>`<button data-n="${k}" data-nv="${v}" class="${cur===v?'on':''}" aria-pressed="${cur===v}">${l}</button>`).join('')}</div>`;
   const when=noticeSent(e.d)?'공지를 보냈어요':left>0?`${nDay(sd)}에 보내면 돼요`:left===0?'오늘이 공지 보내는 날이에요':'공지 보낼 때가 됐어요';
-  const msg=(id,t,d,v)=>`<div class="card"><h2 id="${id}L">${t}</h2><p class="sub">${d}</p><textarea id="${id}" class="n-ta" aria-labelledby="${id}L" spellcheck="false">${esc(v)}</textarea>
+  const clr=d=>attCount(d)?`<div class="ibs sm">${ib('del','모두해제','data-attclr')}</div>`:'';
+  const msg=(id,t,d,v)=>`<div class="card"><div class="row between"><h2 id="${id}L">${t}</h2>${id==='nB'?clr(NT.date):''}</div><p class="sub">${d}</p><textarea id="${id}" class="n-ta" aria-labelledby="${id}L" spellcheck="false">${esc(v)}</textarea>
     <div class="ibs">${ib('copy','복사',`data-ncopy="${id}"`)}${mob?ib('kko','카톡으로 보내기',`data-nshare="${id}"`):''}</div></div>`;
   el.innerHTML=`<div class="hero"><div class="row between"><div><div class="hl">보낼 공지</div><div class="ht-b">${+e.d.slice(5,7)}월 ${+e.d.slice(8)}일 ${esc(meetName(e))}</div><div class="hl">${when}</div></div><div class="hd">${daysTo(e.d)?'D-'+daysTo(e.d):'오늘'}</div></div></div>
   <div class="chips">${list.map(x=>`<button class="chip ${x.d===NT.date?'on':''}" data-n="date" data-nv="${x.d}" aria-pressed="${x.d===NT.date}">${+x.d.slice(5,7)}월 ${x.t==='flash'?'번개':isFinal(x)?'최종 모임':KIND[x.t]}</button>`).join('')}</div>
@@ -1546,9 +1547,10 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
   $$('[data-nf]',el).forEach(i=>i.onchange=()=>{const v=i.value.trim();if(i.dataset.nf==='due'&&!v){i.value=NT.due;return}remake(()=>{NT[i.dataset.nf]=v;if(i.dataset.nf==='motto'&&canWrite()){S.schedules[NT.date.slice(0,4)].motto=v;save()}})});
   const bk=$('#nBook',el);if(bk)bk.onchange=()=>remake(()=>NT.booked=bk.checked);
   const pl=$('#nPlace',el);if(pl)pl.onchange=()=>remake(()=>NT.place=pl.checked);
-  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;copyText(k==='nB'?sheetAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
-  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;shareText(k==='nB'?sheetAtt(v,NT.date):v);if(k==='nA')markNoticed();if(k==='nB')attWarn()});
-  $('#nBoth')?.addEventListener('click',async()=>{attWarn();await shareText(NT.a.trim()+'\n\n'+sheetAtt(NT.b,NT.date));markNoticed()});   // 휴대폰: 카톡 공유 창 / PC: 복사
+  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>copyText(t));copyText(v);if(k==='nA')markNoticed()});
+  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>shareText(t));shareText(v);if(k==='nA')markNoticed()});
+  $('#nBoth')?.addEventListener('click',()=>{const d=NT.date;sendNotice(d,NT.a.trim()+'\n\n'+sheetAtt(NT.b,d),async t=>{await shareText(t);markNoticed()})});
+  $('[data-attclr]',el)?.addEventListener('click',()=>clearAtt(NT.date));   // 휴대폰: 카톡 공유 창 / PC: 복사
   renderLinkCard();
   $('#nIcs').onclick=()=>{const c=noticeIcs();if(!c.n){toast('앞으로 보낼 공지가 없어요');return}saveBlob(new Blob([c.text],{type:'text/calendar;charset=utf-8'}),'MB당스클럽_공지알림.ics').then(ok=>ok&&toast(`알림 ${c.n}개를 만들었어요. 받은 파일을 열어 달력에 추가해 주세요.`,3500))}}
 /* 글 안의 ━ 줄로 감싼 부분은 문구판으로 보여 줌 */
@@ -1560,6 +1562,7 @@ function noticeBody(x){const m=x.match(/\n*━{4,}\n([\s\S]*?)\n━{4,}\n*/);if(
 const ATT=[['m','식사 참석자'],['g','게임 참석자'],['n','불참 예정자']];
 let attLocal={};                                                   // 비밀번호를 넣지 않은 휴대폰: 이 화면에서만
 const attOf=(m,d)=>attLocal[d]?.[m.id]||m.att?.[d]||null;
+const attCount=d=>new Set(ATT.flatMap(([k])=>attIds(d,k))).size;
 const attIds=(d,k)=>activeMembers().filter(m=>attOf(m,d)?.[k]).sort((a,b)=>(attOf(a,d).at||0)-(attOf(b,d).at||0)||a.name.localeCompare(b.name,'ko')).map(m=>m.id);
 /* 참석표 글에서 식사·게임·불참 줄을 찾음. 총무가 직접 적어 둔 이름(명단에 없는 분 등)도 남김 */
 function parseSheet(b){const L=String(b||'').split('\n'),sec={};let cur=null;
@@ -1571,7 +1574,7 @@ const attNames=(p,d,k)=>{const a=attIds(d,k).map(mName);return[...p.sec[k].extra
 function filledSheet(d,b){const p=parseSheet(b),L=p.L.slice();p.ks.forEach(k=>{const n=attNames(p,d,k);L[p.sec[k].row]='  - '+(n.length?`${n.join(', ')} (${n.length}명)`:'')});return L.join('\n').trim()}
 function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class="card" id="attCard"><h2>참석표</h2><div class="n-form" style="margin-top:12px">${esc(b)}</div><button class="btn kko block" id="nrSend">${isMobileDev()?ic('message-circle')+'확인 및 내용전달':ic('copy')+'확인 및 내용 복사'}</button></div>`;
   const open=daysTo(d)>=0,said=new Set(p.ks.flatMap(k=>attIds(d,k))),wait=activeMembers().filter(m=>m.kind!=='준'&&!said.has(m.id)&&!p.ks.some(k=>p.sec[k].extra.includes(m.name)));
-  return`<div class="card" id="attCard"><h2>참석표</h2><p class="sub">${open?'칸을 눌러 이름을 넣어 주세요. 다 넣은 뒤 아래 노란 버튼을 누르면 단톡방에 보낼 수 있어요.':'지난 모임이에요'}${open&&p.due?`<br><b>${esc(p.due)}</b>`:''}</p>
+  return`<div class="card" id="attCard"><div class="row between"><h2>참석표</h2>${open&&said.size?`<div class="ibs sm">${ib('del','모두해제','data-attclr')}</div>`:''}</div><p class="sub">${open?'칸을 눌러 이름을 넣어 주세요. 다 넣은 뒤 아래 노란 버튼을 누르면 단톡방에 보낼 수 있어요.':'지난 모임이에요'}${open&&p.due?`<br><b>${esc(p.due)}</b>`:''}</p>
     <div class="att">${p.ks.map(k=>{const n=attNames(p,d,k),t=ATT.find(x=>x[0]===k)[1];return`<button class="att-r" data-attk="${k}" ${open?'':'disabled'}><span class="grow"><span class="att-h">${esc(p.sec[k].head)}</span><span class="att-n ${n.length?'':'none'}">${n.length?n.map(esc).join(', '):open?`눌러서 ${t} 넣기`:'없음'}</span></span><b class="att-c">${n.length}명</b>${open?ic('pencil'):''}</button>`}).join('')}</div>
     ${open&&wait.length?`<p class="small muted att-w">아직 답하지 않은 회원 ${wait.length}명: ${wait.map(m=>esc(m.name)).join(', ')}</p>`:''}
     ${attLocal[d]?`<p class="small att-w" style="color:var(--blue)">비밀번호를 넣지 않아 이 화면에만 적혀 있어요. 노란 버튼으로 단톡방에 꼭 보내 주세요.</p>`:''}
@@ -1585,6 +1588,20 @@ function attPicker(d,k){const t=ATT.find(x=>x[0]===k)[1],L=activeMembers().slice
        g.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const id=b.dataset.pk;now.has(id)?now.delete(id):now.add(id);draw()};
        const c=$('#pkCopy',ov);if(c)c.onclick=()=>{cps.forEach(id=>now.add(id));draw()}},
      actions:[{label:'취소',cls:'ghost'},{label:'이름 넣기',fn:()=>{const add=[...now].filter(x=>!was.has(x)),del=[...was].filter(x=>!now.has(x));if(add.length||del.length)setTimeout(()=>saveAtt(d,k,add,del),0)}}]})}
+/* 참석표의 이름을 모두 지움. quiet: 묻지 않음(보내기 전 확인에서 이미 물었을 때) */
+async function clearAtt(d,quiet=false){const n=attCount(d);if(!n)return true;
+  if(!quiet&&!await ask(`참석표에 들어 있는 이름 ${n}명을 모두 지울까요?\n식사·게임·불참 칸이 모두 비워져요.`,'모두 지우기',true))return false;
+  delete attLocal[d];
+  let write=canWrite();if(!write){write=await askPin('참석표를 모두에게서 지우려면 모임 비밀번호가 필요해요.');if(write)setSync('ok')}
+  const ids=S.members.filter(m=>m.att&&m.att[d]).map(m=>m.id);
+  if(write){ids.forEach(id=>{const m=mById(id);const all={...m.att};delete all[d];m.att=all});save()}
+  const y=scrollY;if(VIEW==='notice')renderNotice();scrollTo(0,y);
+  if(!write){if(ids.length)toast('비밀번호가 없어 이 화면에서만 지웠어요',3000);return false}
+  toast('참석표 이름을 모두 지웠어요');flushKeys(ids.map(id=>'members\u0001'+id));return true}
+/* 공지·참석표를 보내기 전: 이름이 들어 있으면 지울지 물음. 'clear' | 'keep' | null(취소) */
+function sendCheck(d){const n=attCount(d);if(!n)return Promise.resolve('keep');
+  return new Promise(res=>modal('확인',`<p style="margin:0;white-space:pre-wrap">이름 ${n}명이 들어 있어요. 모두 지우고 보낼까요?</p>`,{actions:[{label:'그대로 보내기',cls:'ghost',fn:()=>res('keep')},{label:'지우고 보내기',fn:()=>res('clear')}]}))}
+async function sendNotice(d,text,after){const c=await sendCheck(d);if(!c)return;if(c==='clear')clearAtt(d,true);attWarn();await after(text)}
 async function saveAtt(d,k,add,del){
   const next=(m,on)=>{const a={...(attOf(m,d)||{})};if(on){a[k]=1;if(k==='n'){delete a.m;delete a.g}else delete a.n}else delete a[k];a.at=Date.now();return a};
   const jobs=[...add.map(id=>[id,true]),...del.map(id=>[id,false])];
@@ -1611,6 +1628,7 @@ function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
   ${mp?`<div class="card"><h2>오시는 길</h2><p class="sub">${esc(S.venue.name)}${S.venue.addr?'<br>'+esc(S.venue.addr):''}</p><div class="ibs">${ib('naver','네이버 지도',`href="${esc(mp.naver)}"`)}${ib('kakao','카카오맵',`href="${esc(mp.kakao)}"`)}${ib('tmap','T맵',`data-tmap="${esc(S.venue.search||S.venue.addr)}"`)}</div></div>`:''}
   <div class="card"><button class="btn ghost block" id="nrEdit">${ic('pencil')}공지 만들기 화면으로</button></div>`;
   $$('[data-attk]',el).forEach(b=>b.onclick=()=>attPicker(d,b.dataset.attk));
+  $('[data-attclr]',el)?.addEventListener('click',()=>clearAtt(d));
   if(N_ATT&&$('#attCard',el)){N_ATT=false;setTimeout(()=>$('#attCard')?.scrollIntoView({block:'start'}),60)}
   $('#nrSend')?.addEventListener('click',()=>shareText(sheetAtt(filledSheet(d,n.b),d)));
   $('#nrEdit').onclick=()=>{N_READ=null;try{history.replaceState(null,'','#notice')}catch(e){}setNoticeDate(eventOn(d)&&d>=todayStr()?d:(upcoming(1)[0]||{d}).d);renderNotice();scrollTo(0,0)}}
@@ -2580,7 +2598,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-65 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-66 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

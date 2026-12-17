@@ -628,13 +628,13 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 /* ===== 2026-12 다듬기 ===== */
 /* 동그란 색 아이콘 버튼 (아이콘 위, 글씨 아래) */
 .ibs{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px}.ibs.sm{margin:0;gap:4px 8px;flex:none}
-.ib{display:inline-flex;flex-direction:column;align-items:center;gap:5px;min-width:56px;padding:2px 0;background:none;color:var(--ink2);font-size:calc(13px*var(--fs));font-weight:500;line-height:1.25;text-decoration:none;text-align:center;white-space:nowrap}
-.ib .cir{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--felt);color:#fff;transition:filter .15s}
-.ib .cir .ic{width:24px;height:24px;vertical-align:0}.ib .cir b{font-size:21px;font-weight:900;line-height:1;font-family:Arial,var(--sans)}
+.ib{display:inline-flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;padding:2px 0;background:none;color:var(--ink2);font-size:calc(13px*var(--fs));font-weight:500;line-height:1.25;text-decoration:none;text-align:center;white-space:nowrap}
+.ib .cir{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--felt);color:#fff;transition:filter .15s}
+.ib .cir .ic{width:17px;height:17px;vertical-align:0}.ib .cir b{font-size:15px;font-weight:900;line-height:1;font-family:Arial,var(--sans)}
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
 .ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
 .ib.edit .cir{background:#5b6b8c}.ib.del .cir{background:#d9534a}
-.ibs.sm .ib{min-width:44px;gap:3px;font-size:calc(12px*var(--fs))}.ibs.sm .ib .cir{width:38px;height:38px}.ibs.sm .ib .cir .ic{width:19px;height:19px}.ibs.sm .ib .cir b{font-size:17px}
+.ibs.sm .ib{min-width:44px;gap:3px;font-size:calc(12px*var(--fs))}.ibs.sm .ib .cir{width:27px;height:27px}.ibs.sm .ib .cir .ic{width:13px;height:13px}.ibs.sm .ib .cir b{font-size:12px}
 /* 같은 크기의 두 버튼 */
 .eq2>.btn{flex:1 1 0;min-width:0;padding:0 6px}
 /* 순위 탭 아래 모임 기록 */
@@ -2533,7 +2533,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-48 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-49 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

@@ -633,7 +633,8 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ib .cir .ic{width:17px;height:17px;vertical-align:0}.ib .cir b{font-size:15px;font-weight:900;line-height:1;font-family:Arial,var(--sans)}
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
 .ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
-.ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.walk{font-weight:500;color:var(--felt);font-size:.92em}
+.ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.v-photo{display:block;width:100%;aspect-ratio:939/547;object-fit:cover;border-radius:12px;margin:10px 0 4px;background:var(--soft)}
+.walk{font-weight:500;color:var(--felt);font-size:.92em}
 .chips,.row.wrap:has(>.chip){justify-content:center}
 .ib.edit .cir{background:#5b6b8c}.ib.del .cir{background:#d9534a}
 .ibs.sm .ib{min-width:36px;gap:3px;font-size:calc(8.5px*var(--fs))}.ibs.sm .ib .cir{width:27px;height:27px}.ibs.sm .ib .cir .ic{width:13px;height:13px}.ibs.sm .ib .cir b{font-size:12px}
@@ -793,9 +794,7 @@ const SCHED_2026={time:'19:10 ~ 22:40',rounds:[
   {main:'2026-08-18',sub:'2026-09-15'},{main:'2026-11-17',sub:'2026-10-20'},{main:'2026-12-15',sub:''}],flash:[],
   note:'4, 10월은 MB학교 기간이므로 5, 11월이 주모임\n7월은 MB당스 수련회로 물놀이 & 점심식사 & 당구 게임 등을 진행할 수 있으나, 여건상 부모임으로 진행'};
 const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 동대문구 답십리동 492-1 5층',near:'지하철 5호선 답십리역 인근',search:'답십리 123당구클럽',
-  parking:[{name:'장영당길 공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'24시간 · 10분당 500원'},
-    {name:'동답 공영주차장',addr:'서울 동대문구 한천로17길 7 (한유약국 인근)',info:'24시간 · 10분당 500원'},
-    {name:'답십리부품상가 노상 공영주차장',addr:'서울 동대문구 전농로4길 80',info:'30분 1,500원 · 일요일 무료'}]};
+  photo:'venue.jpg',parking:[{name:'용답동공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'',walk:'220m 4분'}]};
 const RULE_DEF={tieBreak:true,assocAbsent:false,style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
   members:SAMPLE.map(([n,d,pd,since,kind],i)=>({id:'m26_'+(i+1),name:n,dama:d,prevDama:pd,since,kind,joinRound:1,created:i+1})),
@@ -811,6 +810,9 @@ function migrate(){
   if(typeof S.rulesText==='string'&&S.rulesText.includes('※ 이 회칙은 예시입니다'))S.rulesText=DEFAULT_RULES;
   if(typeof S.rulesText==='string'&&S.rulesText===DEFAULT_RULES_V2)S.rulesText=DEFAULT_RULES;
   if(!S.schedules['2026'])S.schedules['2026']=clone(SCHED_2026);
+  // 예전 기본 주차장 3곳(잘못된 정보) → 용답동공영주차장, 장소 사진 추가
+  if(S.venue&&(S.venue.parking||[]).map(p=>p.name).join('|')==='장영당길 공영주차장|동답 공영주차장|답십리부품상가 노상 공영주차장')S.venue.parking=clone(VENUE_DEF.parking);
+  if(S.venue&&S.venue.photo===undefined&&/123당구/.test(S.venue.name||''))S.venue.photo=VENUE_DEF.photo;
   const OLD=['김철수','이영호','박민수','최동욱','정성훈','강현우','조재현','윤기석','장원석','임태훈','한지민','오세훈'];
   if(!S.meetings.length&&S.members.length===12&&S.members.every((m,i)=>m.name===OLD[i]))S.members=defaultState().members;
   const ms=S.meetings.slice().sort((a,b)=>a.date<b.date?-1:1);
@@ -1412,7 +1414,7 @@ function noticeTexts(){
     tone==='fun'?`드디어 오늘! ${club} ${mo}월 ${kind} 날입니닷!${T('🔥')}`:`오늘은 ${club} ${mo}월 ${kind} 날입니다~${T('😊')}`,info,
     dbl?`${E('🔥')}오늘은 점수 ${S.rules.doubleMult}배! 역전의 기회입니다~`:'',
     fin&&NT.mealTime&&NT.mealAddr?`${E('📍')}식당: ${NT.mealAddr}${NT.mealMap?'\n'+NT.mealMap:''}`:'',
-    [S.venue?.addr&&`${E('📍')}${fin?'당구장: ':''}${S.venue.addr}`,S.venue?.near&&`${E('🚇')}${S.venue.near}`,(S.venue?.parking||[]).length&&`${E('🚗')}주차: ${byWalk(S.venue.parking).map(p=>p.name+(p.walk?`(도보 ${p.walk}분)`:'')).join(', ')}`].filter(Boolean).join('\n'),
+    [S.venue?.addr&&`${E('📍')}${fin?'당구장: ':''}${S.venue.addr}`,S.venue?.near&&`${E('🚇')}${S.venue.near}`,(S.venue?.parking||[]).length&&`${E('🚗')}주차: ${byWalk(S.venue.parking).map(p=>p.name+(p.walk?` (${walkTxt(p.walk)})`:'')).join(', ')}`].filter(Boolean).join('\n'),
     fin?prep:'',
     `늦으시는 분은 미리 톡 주세요.\n조심히 오세요, 이따 뵙겠습니다!${T('👋')}`]),''];
   const inv=N_INVITE[tone]||[];
@@ -1728,7 +1730,9 @@ function schedEvents(sc){const ev={};if(!sc)return ev;
   sc.rounds.forEach((r,i)=>{if(r.main)ev[r.main]={t:'main',l:`${i+1}R 주`,r:i+1};if(r.sub)ev[r.sub]={t:'sub',l:`${i+1}R 부`,r:i+1}});
   (sc.flash||[]).forEach(d=>{if(d&&!ev[d])ev[d]={t:'flash',l:'번개'}});return ev}
 /* 주차장: 도보 시간이 짧은 순 (시간을 안 적은 곳은 뒤로) */
-const byWalk=L=>L.map((p,i)=>({p,i})).sort((a,b)=>(+a.p.walk||999)-(+b.p.walk||999)||a.i-b.i).map(o=>o.p);
+const walkMin=w=>{const m=String(w??'').match(/(\d+)\s*분/)||String(w??'').match(/^\s*(\d+)\s*$/);return m?+m[1]:999};
+const walkTxt=w=>{w=String(w??'').trim();return w?`도보 ${/^\d+$/.test(w)?w+'분':w}`:''};
+const byWalk=L=>L.map((p,i)=>({p,i})).sort((a,b)=>walkMin(a.p.walk)-walkMin(b.p.walk)||a.i-b.i).map(o=>o.p);
 /* T맵은 웹 주소가 없어 앱을 바로 엶. 앱이 없으면 안내 */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tmap]');if(!b)return;
   const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);if(!mob){toast('T맵은 휴대폰에서 눌러 주세요');return}
@@ -1783,10 +1787,10 @@ function renderCal(){
     <li><b>번개 모임</b>은 친선 경기로, 승점은 반영하지 않아요.</li>
     <li>12월 주모임은 모든 게임 점수 <b>${num(R?.doubleMult,2)}배</b> 미션!</li></ol></div>`;
   if(venue){const q=mapQ(venue.search||venue.addr);
-    h+=`<div class="card"><h2>모임 장소</h2><div class="b" style="font-size:calc(17px*var(--fs));margin-top:6px">${esc(venue.name)}</div>
+    h+=`<div class="card"><h2>모임 장소</h2>${venue.photo?`<img class="v-photo" src="${esc(venue.photo)}" alt="${esc(venue.name)} 건물 모습" loading="lazy">`:''}<div class="b" style="font-size:calc(17px*var(--fs));margin-top:6px">${esc(venue.name)}</div>
       <div class="small" style="margin-top:2px">${esc(venue.addr)}</div>${venue.near?`<div class="small muted">${esc(venue.near)}</div>`:''}
       <div class="ibs">${ib('naver','네이버 지도',`href="${q.naver}"`)}${ib('kakao','카카오맵',`href="${q.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(venue.search||venue.addr)}"`)}${ib('copy','주소 복사','id="btnCopyAddr"')}</div>
-      ${(venue.parking||[]).length?`<hr class="sep"><div class="b small" style="margin-bottom:6px">인근 공영주차장</div>${byWalk(venue.parking).map(pk=>{const pq=mapQ(pk.addr);return`<div style="padding:8px 0;border-top:1px solid #f0f3f1"><div class="row between" style="gap:8px"><span class="b" style="font-size:calc(14px*var(--fs))">${esc(pk.name)}${pk.walk?` <span class="walk">(도보 ${num(pk.walk)}분)</span>`:''}</span><span class="ibs sm">${ib('naver','네이버',`href="${pq.naver}"`)}${ib('kakao','카카오',`href="${pq.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(pk.addr)}"`)}</span></div><div class="small muted">${esc(pk.addr)}${pk.info?' · '+esc(pk.info):''}</div></div>`}).join('')}
+      ${(venue.parking||[]).length?`<hr class="sep"><div class="b small" style="margin-bottom:6px">인근 공영주차장</div>${byWalk(venue.parking).map(pk=>{const pq=mapQ(pk.search||pk.name);return`<div style="padding:8px 0;border-top:1px solid #f0f3f1"><div class="row between" style="gap:8px"><span class="b" style="font-size:calc(14px*var(--fs))">${esc(pk.name)}${pk.walk?` <span class="walk">(${esc(walkTxt(pk.walk))})</span>`:''}</span><span class="ibs sm">${ib('naver','네이버',`href="${pq.naver}"`)}${ib('kakao','카카오',`href="${pq.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(pk.search||pk.name)}"`)}</span></div><div class="small muted">${esc(pk.addr)}${pk.info?' · '+esc(pk.info):''}</div></div>`}).join('')}
       <p class="small muted hint" style="margin:8px 0 0">요금·운영시간은 바뀔 수 있어요. 출발 전 지도 앱에서 확인하세요.</p>`:''}
       ${VIEWER?'':`<p class="small muted hint" style="margin:${(venue.parking||[]).length?0:'8px'} 0 0">장소·주차장 정보는 설정에서 바꿀 수 있어요.</p>`}</div>`}
   el.innerHTML=h;
@@ -2533,7 +2537,7 @@ function renderSettings(){
     <div class="field"><label class="f">장소 이름</label><input id="vName" value="${esc(S.venue.name)}"></div>
     <div class="field"><label class="f">주소</label><input id="vAddr" value="${esc(S.venue.addr)}"></div>
     <div class="row"><div class="field grow"><label class="f">찾아오는 길 (짧게)</label><input id="vNear" value="${esc(S.venue.near||'')}"></div><div class="field grow"><label class="f">지도 검색어</label><input id="vSearch" value="${esc(S.venue.search||'')}"></div></div>
-    <div class="field"><label class="f">주차장 (한 줄에 하나: 이름 | 주소 | 안내 | 도보 분)</label><textarea id="vPark" rows="4" style="font-size:calc(14px*var(--fs))">${esc((S.venue.parking||[]).map(p=>[p.name,p.addr,p.info,p.walk||''].join(' | ').replace(/ \| $/,'')).join('\n'))}</textarea></div>
+    <div class="field"><label class="f">주차장 (한 줄에 하나: 이름 | 주소 | 안내 | 도보 예: 220m 4분)</label><textarea id="vPark" rows="4" style="font-size:calc(14px*var(--fs))">${esc((S.venue.parking||[]).map(p=>[p.name,p.addr,p.info,p.walk||''].join(' | ').replace(/ \| $/,'')).join('\n'))}</textarea></div>
     <div class="row" style="gap:8px"><button class="btn ghost" id="vReset">기본값</button><button class="btn grow" id="vSave">장소 저장</button></div></div>
   <div class="card"><h2>휴대폰 홈 화면에 앱으로 추가</h2><p class="sub">인터넷 주소(예: Netlify)로 열었을 때 한 번만 해두면 앱처럼 아이콘으로 열려요</p>
     <div class="small" style="line-height:1.75"><b>아이폰</b> · <b>Safari</b>로 주소를 열고 → 아래 공유 버튼(□↑) → <b>홈 화면에 추가</b><br>
@@ -2546,7 +2550,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-53 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-54 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2587,8 +2591,8 @@ function renderSettings(){
     if(u===API){toast('바뀐 게 없어요');return}
     if(u&&!(await ask('이 저장소에 연결할까요?\n저장소에 데이터가 있으면 그 데이터로 바뀌고, 비어 있으면 이 휴대폰 데이터가 올라가요.','연결')))return;
     API=u;lsSet('mbclub.api',u);SYNC.synced={};SYNC.rev=-1;persistSynced();await startSync();renderSettings();toast(u?'공용 저장소에 연결했어요':'이 기기에만 저장해요')};$('#sFont').onclick=fontDialog;
-  $('#vSave').onclick=()=>{S.venue={name:$('#vName').value.trim(),addr:$('#vAddr').value.trim(),near:$('#vNear').value.trim(),search:$('#vSearch').value.trim(),
-    parking:$('#vPark').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],addr:a[1]||'',info:a[2]||'',walk:+String(a[3]||'').replace(/[^\d]/g,'')||null}))};save();toast('장소를 저장했어요')};
+  $('#vSave').onclick=()=>{S.venue={photo:S.venue.photo,name:$('#vName').value.trim(),addr:$('#vAddr').value.trim(),near:$('#vNear').value.trim(),search:$('#vSearch').value.trim(),
+    parking:$('#vPark').value.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]).map(a=>({name:a[0],addr:a[1]||'',info:a[2]||'',walk:a[3]||''}))};save();toast('장소를 저장했어요')};
   $('#vReset').onclick=async()=>{if(await ask('모임 장소를 기본값(123당구클럽)으로 되돌릴까요?')){S.venue=clone(VENUE_DEF);save();renderSettings()}};
   (async()=>{const u=$('#stUsage');if(!u)return;try{const e=await navigator.storage.estimate();const per=navigator.storage.persisted?await navigator.storage.persisted():false;
     const nPh=S.albums.reduce((a,x)=>a+x.photos.length,0);

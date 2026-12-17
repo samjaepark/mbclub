@@ -904,7 +904,21 @@ const activeMembers=()=>S.members.filter(m=>!m.removed);
 
 /* ============ 점수 계산 ============ */
 const fmtP=p=>Math.round(p*10)/10;
-function isDouble(mt,R=S.rules){if(mt.double===true||mt.double===false)return mt.double;const m=+String(mt.date||'').slice(5,7);return(R.doubleMonths||[]).map(Number).includes(m)}
+/* 점수 규칙 이력: 규칙을 바꾸면 바꾸기 전 규칙을 {until:바꾼 날, R}로 남김.
+   모임 날짜가 until보다 앞이면 그때 규칙으로, 바꾼 날부터는 지금 규칙으로 계산 (지난 점수는 그대로) */
+const BRACKET_KEYS=['style','mixTol','r2mode','hist'];
+const scoreRules=R=>{const o={};for(const k in R)if(!BRACKET_KEYS.includes(k))o[k]=clone(R[k]);return o};
+function rulesAt(date){const H=(S.rules.hist||[]).slice().sort((a,b)=>a.until<b.until?-1:1);const d=String(date||'');
+  const h=d&&H.find(x=>d<x.until);return h?Object.assign(clone(RULE_DEF),h.R,{style:S.rules.style,mixTol:S.rules.mixTol,r2mode:S.rules.r2mode}):S.rules}
+const seasonRules=y=>rulesAt(`${y}-12-31`);
+/* 새 규칙 적용. 점수 계산이 바뀌면 경고하고, 바꾸기 전 규칙을 이력에 남김 */
+async function applyRules(R2,msg){
+  const oldS=JSON.stringify(scoreRules(S.rules)),newS=JSON.stringify(scoreRules(R2));const hist=(S.rules.hist||[]).slice();
+  if(oldS!==newS){const t=todayStr();
+    if(!(await ask(`⚠️ 점수 계산 방식이 바뀌어요.\n\n오늘(${+t.slice(5,7)}월 ${+t.slice(8)}일) 모임부터 새 규칙으로 계산하고, 그 전 모임 점수는 당시 규칙 그대로 둬요.\n\n바꿀까요?`,'바꾸기')))return false;
+    if(!hist.some(h=>h.until===t))hist.push({until:t,R:JSON.parse(oldS)})}
+  R2.hist=hist;S.rules=R2;save();if(msg)toast(msg);return true}
+function isDouble(mt,R=rulesAt(mt.date)){if(mt.double===true||mt.double===false)return mt.double;const m=+String(mt.date||'').slice(5,7);return(R.doubleMonths||[]).map(Number).includes(m)}
 const valid=t=>t.type==='team'?((t.A.length===2&&t.B.length===2)||(t.A.length===1&&t.B.length===1)):t.players.length>=3;   // 1:1은 2명뿐일 때만   // 개인전은 3명 이상일 때 성립
 const tableDone=t=>t.type==='team'?!!t.win:(t.order||[]).length===t.players.length;
 function tableResult(t,R){ // 성립 + 결과 입력된 테이블만: id -> {p,w,label}
@@ -912,9 +926,9 @@ function tableResult(t,R){ // 성립 + 결과 입력된 테이블만: id -> {p,w
   if(t.type==='team'){const W=t.win==='A'?t.A:t.B,L=t.win==='A'?t.B:t.A;
     W.forEach(id=>out[id]={p:num(R.win),w:1,label:'승'});L.forEach(id=>out[id]={p:num(R.lose),w:0,label:'패'});return out}
   t.order.forEach((id,i)=>out[id]={p:num(R.ranks[i],R.ranks[R.ranks.length-1]),w:i===0?1:0,label:(i+1)+'등'});return out}
-const noGameNow=D=>num(S.rules.noGame)*(isDouble(D)?num(S.rules.doubleMult,2):1);   // 2배 달에는 안 뛴 판도 2배
+const noGameNow=D=>{const R=rulesAt(D.date);return num(R.noGame)*(isDouble(D,R)?num(R.doubleMult,2):1)};   // 2배 달에는 안 뛴 판도 2배
 function meetingNo(mt){const ms=sortedMeetings();const i=ms.findIndex(m=>m.id===mt.id);return i>=0?i+1:ms.filter(m=>m.date<=mt.date).length+1}
-function meetingPoints(mt,R=S.rules,no){
+function meetingPoints(mt,R=rulesAt(mt.date),no){
   no=no||meetingNo(mt);const mult=isDouble(mt,R)?num(R.doubleMult,2):1;const slots=Math.max(1,num(R.gamesPerDay,2));
   const res={};
   if(mt.points){ // 대진표 없이 점수만 입력한 기록 (null = 점수 미상)
@@ -937,7 +951,7 @@ const yOf=d=>String(d||'').slice(0,4);
 function joinOf(m,season){season=String(season||S.season);if(m.joinRounds&&m.joinRounds[season]!=null)return num(m.joinRounds[season],1);
   if(String(m.since||'')===season)return num(m.joinRound,1);return String(season)===String(S.season)?num(m.joinRound,1):1}
 const memberIn=(m,season)=>!m.since||String(m.since)<=String(season);   // 그 시즌에 회원이었는지
-const isExcluded=(m,season)=>joinOf(m,season)>num(S.rules.excludeAfter,3);
+const isExcluded=(m,season)=>joinOf(m,season)>num(seasonRules(season).excludeAfter,3);
 /* 경기 당시 다마수(저장할 때 기록) */
 const damaAt=(mt,id)=>mt&&mt.dama&&mt.dama[id]!=null?num(mt.dama[id]):mDama(id);
 
@@ -952,21 +966,21 @@ function autoMeta(date,id){const y=String(date).slice(0,4);const sc=schedOf(y);
     return{kind:'flash',round:0,auto:true}}
   const ms=sortedMeetings().filter(m=>String(m.date).slice(0,4)===y&&m.id!==id&&m.date<=date);return{kind:'main',round:ms.length+1,auto:true}}
 function meetMeta(mt){if(mt.kind)return{kind:mt.kind,round:mt.kind==='flash'?0:Math.max(1,num(mt.round,1))};return autoMeta(mt.date,mt.id)}
-const counted=(mt,meta)=>meta.kind==='main'||(meta.kind==='sub'&&mt.attendees.length>=num(S.rules.subMin,4));
+const counted=(mt,meta)=>meta.kind==='main'||(meta.kind==='sub'&&mt.attendees.length>=num(rulesAt(mt.date).subMin,4));
 function buildSummary(seasonArg){
   const season=String(seasonArg||S.season);const ms=sortedMeetings().filter(m=>String(m.date).slice(0,4)===season);
   const byRound={};ms.forEach(m=>{const meta=meetMeta(m);if(meta.kind==='flash'||!counted(m,meta))return;(byRound[meta.round]=byRound[meta.round]||[]).push({m,meta})});
   const rounds=Object.keys(byRound).map(Number).sort((a,b)=>a-b);
-  const pts=rounds.map(r=>byRound[r].map(o=>({kind:o.meta.kind,p:meetingPoints(o.m,S.rules,r)})));
+  const pts=rounds.map(r=>byRound[r].map(o=>({kind:o.meta.kind,p:meetingPoints(o.m,rulesAt(o.m.date),r)})));
   const rows=S.members.map(m=>{const per=pts.map(list=>{let best=null,a=0,w=0,g=0,pre=0,mp=null,sp=null;
       list.forEach(o=>{const x=o.p[m.id];if(!x)return;a+=x.att?1:0;w+=x.w;g+=x.g;if(x.pre)pre=1;
         if(x.p==null){if(o.kind==='sub')sp=sp??'?';else mp=mp??'?';return}
         if(o.kind==='main')mp=(mp===null||mp==='?')?x.p:Math.max(mp,x.p);else sp=(sp===null||sp==='?')?x.p:Math.max(sp,x.p);best=best===null?x.p:Math.max(best,x.p)});
       return best===null?(a?{p:0,a,w,g,pre,m:mp,s:sp}:null):{p:best,a,w,g,pre,m:mp,s:sp}});
-    return{id:m.id,name:m.name,dama:num((m.damaBy&&m.damaBy[season])??m.dama),removed:!!m.removed,assoc:m.kind==='준',excluded:isExcluded(m,season)||(m.kind==='준'&&!S.rules.assocRank),per}}).filter(r=>r.per.some(x=>x&&x.a)||(!r.removed&&memberIn(mById(r.id),season)&&r.per.some(x=>x)));
+    return{id:m.id,name:m.name,dama:num((m.damaBy&&m.damaBy[season])??m.dama),removed:!!m.removed,assoc:m.kind==='준',excluded:isExcluded(m,season)||(m.kind==='준'&&!seasonRules(season).assocRank),per}}).filter(r=>r.per.some(x=>x&&x.a)||(!r.removed&&memberIn(mById(r.id),season)&&r.per.some(x=>x)));
   const dates=rounds.map(r=>{const o=byRound[r].find(x=>x.meta.kind==='main')||byRound[r][0];return o.m.date});
   const lastDate=ms.filter(m=>{const mt=meetMeta(m);return mt.kind!=='flash'&&counted(m,mt)}).map(m=>m.date).sort().pop()||'';
-  return finalizeSummary({club:S.clubName,season:+season,total:seasonRounds(season),lastDate,dates,labels:rounds,rows,rulesText:S.rulesText,rules:S.rules,sched:schedOf(season)||null,venue:S.venue})}
+  return finalizeSummary({club:S.clubName,season:+season,total:seasonRounds(season),lastDate,dates,labels:rounds,rows,rulesText:S.rulesText,rules:scoreRules(seasonRules(season)),sched:schedOf(season)||null,venue:S.venue})}
 function allSeasons(){const set=new Set([String(S.season)]);S.meetings.forEach(m=>set.add(yOf(m.date)));return [...set].filter(Boolean).sort()}
 function finalizeSummary(sm){
   sm.rows.forEach(r=>{r.total=0;r.attend=0;r.wins=0;r.games=0;r.per.forEach(x=>{if(!x)return;r.total+=x.p;r.attend+=x.a;r.wins+=x.w;r.games+=x.g});r.total=fmtP(r.total)});
@@ -1762,7 +1776,7 @@ function renderCal(){
   /* 누른 날, 없으면 이 달의 마지막 기록(또는 첫 모임)을 아래에 요약 */
   const show=calPick||inMonth.filter(d=>done.has(d)).pop()||inMonth[0];
   const dayBox=ds=>{const pe=ev[ds],mt=!VIEWER&&S.meetings.find(x=>x.date===ds),dt=`${+ds.slice(5,7)}월 ${+ds.slice(8)}일`;
-    if(mt){const me=meetMeta(mt),pts=meetingPoints(mt,S.rules,me.round||1),A=mt.attendees.filter(id=>pts[id]?.p!=null),top=Math.max(0,...A.map(id=>pts[id].p));
+    if(mt){const me=meetMeta(mt),pts=meetingPoints(mt,rulesAt(mt.date),me.round||1),A=mt.attendees.filter(id=>pts[id]?.p!=null),top=Math.max(0,...A.map(id=>pts[id].p));
       return`<b>${dt} ${esc(meetName({t:me.kind,r:me.round}))}</b><div class="three"><span><b>${mt.attendees.length}명</b>참석</span><span><b>${mt.points?'-':mt.rounds.length+'경기'}</b>진행</span><span><b>${fmtP(top)}점</b>최고 점수</span></div>${top?`<div class="ft"><span>1등</span> <b>${A.filter(id=>pts[id].p===top).map(mName).map(esc).join(', ')}</b></div>`:''}`}
     return`<b>${dt} ${pe?esc(meetName(pe)):''}</b><div>${pe?(pe.t==='flash'?'친선 경기라 승점에 넣지 않아요':pe.t==='sub'?`${num((VIEWER?VIEWER.rules:S.rules)?.subMin,4)}명 이상 모이면 승점 반영`:'필참 모임')+(sc?.time?' · '+esc(sc.time):''):'모임 일정이 없어요'}${done.has(ds)?' · 경기 기록 있음':''}</div>`};
   h+=`<div class="card"><div class="row between"><h2 style="margin:0;font-size:calc(20px*var(--fs))">${y}년 ${m}월</h2><span class="row" style="gap:0;margin-right:-10px"><button class="icon-btn" id="calPrev" aria-label="이전 달">${ic('chevron-left')}</button><button class="icon-btn" id="calNext" aria-label="다음 달">${ic('chevron-right')}</button></span></div>
@@ -1857,7 +1871,7 @@ function roundText(D,ri){const rd=D.rounds[ri];const ps=roundPlayers(rd);
   const sc=schedOf(String(D.date).slice(0,4));if(S.venue)t+=`\n📍 ${S.venue.name}${sc&&sc.time?' · '+sc.time:''}`;
   return t.trim()}
 function todayText(D){const meta=D.kind?{kind:D.kind,round:D.round||1}:autoMeta(D.date,D.editingId);
-  const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},S.rules,meta.round||1);
+  const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
   const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
   let t=`${meetHead(D)}\n[오늘 경기 결과] 참석 ${D.attendees.length}명\n\n`;
   list.forEach((x,i)=>{t+=`${i+1}. ${mName(x.id)} ${fmtP(x.p)}점 (${x.detail.map(d=>d.rank).join('/')||'-'})\n`});
@@ -1937,7 +1951,7 @@ function renderToday(){
       ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
       <div class="row eq2" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>다른 조합</button><button class="btn lg" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>${k}경기 대진 확정</button></div>
       <p class="small muted hint" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`;
-    const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},S.rules,meta.round||1);
+    const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
     const allDone=D.rounds.slice(0,S.rules.gamesPerDay).every(r=>r.tables.every(t=>tableDone(t)||!valid(t)));
     h+=`<div class="card" id="scoreCard"><h2>오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${noGameNow(D)}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
@@ -2156,7 +2170,7 @@ function renderHistory(){
   const ms=sortedMeetings().filter(m=>yOf(m.date)===histYear);
   if(!ms.length){el.innerHTML=tabs0+ychips+`<div class="card empty">${histYear}년에 저장된 모임 기록이 없어요.</div>`;bindTop();return}
   el.innerHTML=tabs0+ychips+ms.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
-    const meta=meetMeta(m);const pts=meetingPoints(m,S.rules,meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).filter(o=>o.p!=null).sort((a,b)=>b.p-a.p)[0];
+    const meta=meetMeta(m);const pts=meetingPoints(m,rulesAt(m.date),meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).filter(o=>o.p!=null).sort((a,b)=>b.p-a.p)[0];
     return`<div class="hrow"><button data-open="${m.id}" aria-expanded="false" aria-controls="h-${m.id}">
       <span class="r ${meta.kind==='sub'?'s':meta.kind==='flash'?'f':''}">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind][0]}</span><span class="grow"><span class="ttl">${+m.date.slice(5,7)}월 ${+m.date.slice(8)}일</span>${isDouble(m)?' <span class="pill gold">2배</span>':''}${meta.kind==='flash'?' <span class="pill gray">승점 미반영</span>':!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:''}<span class="mt">${m.points?'점수만 · ':''}참석 ${m.attendees.length}명${top?(()=>{const w=m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc);return` · 1등 ${w.length>3?w[0]+` 외 ${w.length-1}명`:w.join(', ')}`})():''}</span></span><span class="pt">${top?fmtP(top.p)+'점':''}</span>${ic('chevron-down')}</button>
       <div class="hide" id="h-${m.id}" style="padding:0 var(--pad) 20px">${meetingDetailHTML(m,pts)}
@@ -2260,7 +2274,7 @@ function renderRules(){
   const el=$('#v-rules');const R=VIEWER?VIEWER.rules||null:S.rules;const text=VIEWER?VIEWER.rulesText:S.rulesText;
   let h='';
   if(R)h+=`<div class="hero"><div class="hl" style="text-align:center">팀 경기(겐페이) 한 판 기준</div><div class="three"><span><b>${num(R.win)}점</b>이기면</span><span><b>${num(R.lose)}점</b>지면</span><span><b>${num(R.noGame)}점</b>안 뛰면</span></div></div>
-    <div class="card" style="padding-block:4px">${ruleLines(R).map(([k,v])=>`<div class="rl"><span class="even" aria-label="${esc(k)}" role="text">${k.replace(/\s/g,'').match(/\([^)]*\)|./g).map(c=>`<i aria-hidden="true">${esc(c)}</i>`).join('')}</span><div>${esc(v)}</div></div>`).join('')}<p class="small muted" style="margin:6px 0 8px">${VIEWER?'공유 시점 기준이에요':'[설정]에서 바꾸면 지난 기록도 새 규칙으로 다시 계산돼요'}</p></div>`;
+    <div class="card" style="padding-block:4px">${ruleLines(R).map(([k,v])=>`<div class="rl"><span class="even" aria-label="${esc(k)}" role="text">${k.replace(/\s/g,'').match(/\([^)]*\)|./g).map(c=>`<i aria-hidden="true">${esc(c)}</i>`).join('')}</span><div>${esc(v)}</div></div>`).join('')}<p class="small muted" style="margin:6px 0 8px">${VIEWER?'공유 시점 기준이에요':'[설정]에서 바꾸면 바꾼 날 모임부터 새 규칙으로 계산하고, 그 전 기록은 당시 점수 그대로 남아요'}</p></div>`;
   const arts=ruleArts(text);
   h+=`<div class="card"><div class="row between"><h2>회칙</h2>${VIEWER?'':'<button class="txtb" id="btnEditRules" style="margin-right:-6px">회칙 수정</button>'}</div>
     ${arts?(arts.pre?`<div class="rules-text rt">${richText(arts.pre)}</div>`:'')+arts.list.map(a=>`<details class="ar"><summary><span><small>${esc(a.n)}</small><span class="even" aria-label="${esc(a.t)}" role="text">${[...a.t].map(c=>`<i aria-hidden="true">${c===' '?'&nbsp;':esc(c)}</i>`).join('')}</span></span>${ic('chevron-right')}</summary><div class="rules-text rt">${richText(a.b.join('\n'))}</div></details>`).join(''):`<div class="rules-text rt" style="margin-top:10px">${text?richText(text):'<span class="muted">회칙이 아직 없어요</span>'}</div>`}</div>`;
@@ -2518,7 +2532,7 @@ function renderSettings(){
     <p class="small muted" style="margin:8px 0 0">합류회차: 처음부터 함께한 회원은 1. 중간에 들어온 회원은 첫 참여 회차를 넣으면 그 전 회차 점수가 자동으로 채워지고, ${S.rules.excludeAfter}회차 이후 합류면 최종 순위에서 빠져요(빨간색).</p>
     ${gone.length?`<details style="margin-top:10px"><summary class="small muted">탈퇴(삭제) 회원 ${gone.length}명</summary>${gone.map(m=>`<div class="mrow"><span class="grow">${esc(m.name)} <span class="small muted">${m.dama}</span></span><button class="btn ghost sm" data-mback="${m.id}">복구</button></div>`).join('')}</details>`:''}</div>
 
-  <div class="card"><h2>점수 규칙</h2><p class="sub">바꾸면 지난 기록도 새 규칙으로 다시 계산돼요</p>
+  <div class="card"><h2>점수 규칙</h2><p class="sub" style="color:#9b2c2c">⚠️ 바꾸면 <b>바꾼 날 모임부터</b> 새 규칙으로 계산돼요. 그 전 모임 점수는 당시 규칙 그대로 남아요.</p>
     <div class="row"><div class="field grow"><label class="f">겐페이 승 (판당)</label><input data-r="win" type="number" inputmode="decimal" value="${R.win}"></div><div class="field grow"><label class="f">겐페이 패 (판당)</label><input data-r="lose" type="number" inputmode="decimal" value="${R.lose}"></div></div>
     <div class="row"><div class="field grow"><label class="f">참석했지만 안 뛴 판</label><input data-r="noGame" type="number" inputmode="decimal" value="${R.noGame}"></div><div class="field grow"><label class="f">불참 (판당)</label><input data-r="absentPerGame" type="number" inputmode="decimal" value="${R.absentPerGame}"></div></div>
     <label class="row small" style="gap:8px;margin:0 0 8px"><input type="checkbox" id="rTie" style="width:auto" ${R.tieBreak!==false?'checked':''}> 동점자 순위를 출석 횟수 → 1등 횟수로 가리기 (끄면 같은 점수는 공동 순위)</label>
@@ -2550,7 +2564,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-55 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-56 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2570,9 +2584,9 @@ function renderSettings(){
     R2.gamesPerDay=Math.max(1,Math.round(R2.gamesPerDay));R2.assocAbsent=!!$('#rAssoc')?.checked;R2.tieBreak=!!$('#rTie')?.checked;R2.doubleMonths=$('#rDM').value.split(/[^0-9]+/).map(Number).filter(m=>m>=1&&m<=12);return R2};
   const showEx=()=>{$('#rEx').textContent='미리보기 · '+ruleLines(readRules())[1][1]};showEx();
   $$('[data-r],[data-rk],#rDM',el).forEach(i=>i.addEventListener('input',showEx));
-  $$('[data-pj]',el).forEach(b=>b.onclick=()=>{S.rules=readRules();S.rules.preJoinMode=b.dataset.pj;save();renderSettings()});
-  $('#sRuleReset').onclick=async()=>{if(await ask('점수 규칙을 기본값(겐페이 승5·패3, 불참 판당 1 등)으로 되돌릴까요?')){S.rules=clone(RULE_DEF);save();renderSettings();toast('기본 규칙으로 되돌렸어요')}};
-  $('#sSaveRules').onclick=()=>{S.rules=readRules();save();toast('점수 규칙을 저장했어요');showEx()};
+  $$('[data-pj]',el).forEach(b=>b.onclick=async()=>{const R2=readRules();R2.preJoinMode=b.dataset.pj;if(await applyRules(R2))renderSettings()});
+  $('#sRuleReset').onclick=async()=>{if(await applyRules(Object.assign(clone(RULE_DEF),{style:S.rules.style,mixTol:S.rules.mixTol,r2mode:S.rules.r2mode}),'기본 규칙으로 되돌렸어요'))renderSettings()};
+  $('#sSaveRules').onclick=async()=>{if(await applyRules(readRules(),'점수 규칙을 저장했어요'))renderSettings()};
   $('#bkData').onclick=()=>exportBackup(false);$('#bkFull').onclick=()=>exportBackup(true);$('#bkImport').onclick=()=>$('#fileImport').click();
   $('#demo').onclick=makeDemo;
   $('#pinEnter')?.addEventListener('click',async()=>{if(await askPin())renderSettings()});

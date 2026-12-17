@@ -347,6 +347,10 @@ body.fs-xl .v{justify-self:center}
 .officers dl div:first-child{border-top:0}
 .officers dt{color:var(--ink3)}
 .officers dd{margin:0;font-weight:800}
+.officers dl{display:grid;grid-template-columns:max-content 1fr}.officers dl div{display:grid;grid-column:1/-1;grid-template-columns:subgrid}.officers dd{text-align:right}
+.officers dt{text-align:justify;text-align-last:justify;text-justify:inter-character;white-space:nowrap}
+.board-h .ibs.sm .ib{color:#ffffffd9}.board-h .ibs.sm .ib .cir{background:#fff;color:var(--felt)}
+.xbtn{flex-direction:column;justify-content:center;gap:2px!important;min-height:44px;padding:2px 4px!important;font-size:calc(9px*var(--fs))!important;font-weight:500!important;color:var(--ink3)!important;line-height:1.2}.xbtn .ic{width:20px;height:20px;color:var(--felt)}.xbtn:hover{background:none!important}
 
 /* ===== 최신판 화면 요소 ===== */
 .skip{position:absolute;left:8px;top:-60px;z-index:100;background:#fff;color:var(--ink);padding:12px 16px;border-radius:var(--r);font-weight:700}
@@ -1646,7 +1650,7 @@ function renderRank(){
   const done=sm.dates.length,total=sm.total;
   const rows=sm.rows.filter(r=>r.per.some(x=>x));const ranked=rows.filter(r=>r.rank),ex=rows.filter(r=>!r.rank);
   let h=`<section class="hero">${seasons.length>1?`<div class="chips">${seasons.map(y=>`<button class="chip ${y===String(rankSeason)?'on':''}" data-rs="${y}" aria-pressed="${y===String(rankSeason)}">${y}${y===String(S.season)?' 현재':''}</button>`).join('')}</div>`:''}
-    <div class="board-h"><h2>${esc(sm.season)} 시즌 순위${String(sm.season)!==String(S.season)&&!VIEWER?' (지난 시즌)':''}</h2>${rows.length?`<button class="cp" id="btnKakao">${ic('copy')}카톡용 복사</button>`:''}</div>`;
+    <div class="board-h"><h2>${esc(sm.season)} 시즌 순위${String(sm.season)!==String(S.season)&&!VIEWER?' (지난 시즌)':''}</h2>${rows.length?`<div class="ibs sm">${ib('copy','카톡용 복사','id="btnKakao"')}</div>`:''}</div>`;
   if(!rows.length){h+=`<div class="board-empty"><p>아직 기록된 모임이 없어요.<br>${VIEWER?'첫 모임이 끝나면 순위가 여기에 나와요.':'첫 모임을 마치고 저장하면 순위가 여기에 나와요.'}</p>${VIEWER?'':`<button class="btn gold lg block" data-goto="today">오늘 모임 시작하기</button>`}</div></section>`;el.innerHTML=h;bindRank(sm);return}
   const meta=r=>`${r.dama}${r.removed?' · 탈퇴':''} · 출석 ${r.attend} · 승 ${r.wins}`;
   const gap=s=>/^[가-힣]{2,4}$/.test(s)?[...s].join(' '):s;
@@ -1664,8 +1668,7 @@ function renderRank(){
   h+=`<section id="v-history" class="rank-hist"></section>`;
   h+=mottoHTML(mottoOf());
   const of=sm.sched&&sm.sched.officers;
-  if(of&&of.length)h+=`<section class="officers"><h2>${+sm.season+1}년 운영진</h2><dl>${of.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
-  h+=`<p class="note soft end">${total}라운드 중 ${done}라운드를 마쳤어요. 라운드마다 주모임과 부모임 중 높은 점수를 반영해요. 이름을 누르면 라운드별 점수를 볼 수 있어요.</p>`;
+  if(of&&of.length)h+=`<section class="officers"><h2>${+sm.season+1}년 운영진</h2><dl>${of.map(([k,v])=>`<div><dt>${esc(String(k).replace(/\s/g,''))}</dt><dd>${en(v)}</dd></div>`).join('')}</dl></section>`;
   el.innerHTML=h;bindRank(sm);if(!VIEWER)histYear=String(sm.season);renderHistory()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;go(b.dataset.goto)});
 function bindRank(sm){
@@ -2195,7 +2198,7 @@ function renderHistory(){
   const seasons=allSeasons();if(!histYear||!seasons.includes(histYear))histYear=String(S.season);setTitle();
   const ym=sortedMeetings().filter(m=>yOf(m.date)===histYear),yo=ym.filter(m=>meetMeta(m).kind!=='flash').map(m=>m.attendees.length);
   const tabs0=`<div class="hist-h"><h2>${histYear}년 모임 기록</h2><div class="three"><span><b>${ym.length}회</b>모임</span><span><b>${yo.length?fmtP(mean(yo)):0}명</b>평균 참석</span><span><b>${Math.max(0,...yo)}명</b>최다 참석</span></div></div><div class="seg views" role="group" aria-label="기록 보기">${[['list','모임별'],['season','시즌 통계'],['member','회원별']].map(([k,l])=>`<button class="${histView===k?'on':''}" data-hv="${k}" aria-pressed="${histView===k}">${l}</button>`).join('')}</div>`;
-  const xbtn=`<button class="xbtn" id="btnXlsx" title="${histYear}년 기록을 엑셀 파일로 저장"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>엑셀</button>`;
+  const xbtn=`<button class="xbtn" id="btnXlsx" title="${histYear}년 기록을 엑셀 파일로 저장"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>다운로드</span></button>`;
   const yrow=show=>`<div class="toolbar"><div class="row wrap" style="gap:6px">${show?seasons.map(y=>`<button class="chip ${y===histYear?'on':''}" data-hy="${y}" aria-pressed="${y===histYear}">${y}년</button>`).join(''):`<span class="small muted">${histView==='list'?'누르면 대진표와 점수가 나와요':histYear+'년'}</span>`}</div>${xbtn}</div>`;
   const tabs=tabs0+(histView!=='list'?yrow(seasons.length>1):'');const ychips=yrow(seasons.length>1);
   const bindTop=()=>{$('#btnXlsx')?.addEventListener('click',()=>exportXlsx(histYear));$$('[data-hv]',el).forEach(b=>b.onclick=()=>{histView=b.dataset.hv;renderHistory()});$$('[data-hy]',el).forEach(b=>b.onclick=()=>{histYear=b.dataset.hy;renderHistory()})};
@@ -2227,7 +2230,7 @@ function seasonStatsHTML(seasons){
     const rows=sm.rows.filter(r=>r.per.some(x=>x));const ranked=rows.filter(r=>r.rank);
     const maxBy=k=>{const mx=Math.max(0,...rows.map(r=>r[k]));return mx?rows.filter(r=>r[k]===mx).map(r=>r.name).join(', ')+` (${mx})`:'-'};
     const cur=y===String(S.season);
-    return`<div class="card"><div class="row between"><h2>${y} 시즌${cur?' <span class="pill">진행 중</span>':''}</h2><button class="btn ghost sm" data-xlsx="${y}"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>엑셀</button></div>
+    return`<div class="card"><div class="row between"><h2>${y} 시즌${cur?' <span class="pill">진행 중</span>':''}</h2><button class="xbtn" data-xlsx="${y}" title="${y}년 기록을 엑셀 파일로 저장"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg><span>다운로드</span></button></div>
       <div class="statgrid">
         <div><b>${sm.dates.length}<small>/${sm.total}</small></b><span>라운드</span></div>
         <div><b>${nMain+nSub}</b><span>정기모임</span></div>
@@ -2598,7 +2601,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-66 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-67 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

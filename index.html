@@ -205,7 +205,8 @@ table.t{width:100%;border-collapse:collapse;font-size:calc(15.5px*var(--fs))}
 table.t th,table.t td{padding:10px 4px;border-bottom:1px solid var(--line);text-align:left}
 table.t th{font-size:calc(14px*var(--fs));color:var(--ink3);font-weight:600}
 table.t td.num,table.t th.num{text-align:right}
-table.t.mh td{padding-block:5px!important;line-height:1}table.t.mh td .small{line-height:1}table.t.mh td.num b{line-height:1}table.t.mh .mh-n{min-height:0;padding:0;line-height:1;letter-spacing:.3em;margin-right:-.3em}
+table.t.mh td{padding-block:5px!important;line-height:1}table.t.mh td .small{line-height:1}table.t.mh td.num b{line-height:1}table.t.mh .mh-n{min-height:0;padding:0;line-height:1;color:var(--ink)!important}table.t.mh td:first-child .small{font-size:calc(9.8px*var(--fs))}table.t.mh td.num b{color:var(--felt)}
+.ns{letter-spacing:.3em;margin-right:-.3em;white-space:nowrap}
 table.t td.num{font-size:calc(19px*var(--fs))}
 
 /* 회칙·문서 */
@@ -707,7 +708,7 @@ header.top .icon-btn{width:36px}header.top .ic{width:19px;height:19px}
 /* ============ 유틸 ============ */
 const $=(s,r=document)=>r.querySelector(s);
 /* 두 글자 이름(엄준)은 가운데에 보이지 않는 글자 한 칸을 둬서 세 글자 이름과 폭을 맞춤 */
-const en=n=>{n=String(n??'');return/^[가-힣]{2}$/.test(n)?`${n[0]}<span class="n2" aria-hidden="true"></span>${n[1]}`:esc(n)};
+const en=n=>{n=String(n??'');return`<span class="ns">${/^[가-힣]{2}$/.test(n)?`${n[0]}<span class="n2" aria-hidden="true"></span>${n[1]}`:esc(n)}</span>`};
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 /* 동그란 색 아이콘 + 아래 글씨 버튼. k: copy·kko·naver·kakao·edit·del·link, at: 나머지 속성(href면 링크) */
 const IB={copy:['copy',''],link:['link',''],kko:['message-circle','kko'],naver:['','naver'],kakao:['map-pin','kakao'],tmap:['','tmap'],edit:['pencil','edit'],del:['trash-2','del']};
@@ -2618,7 +2619,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-72 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-73 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

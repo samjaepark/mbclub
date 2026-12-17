@@ -1299,8 +1299,8 @@ const VIEWS=['rank','cal','notice','today','rules','album','settings'];
 addEventListener('popstate',()=>{$$('.ov').forEach(o=>o.remove());$('#app').inert=false;const v=openNoticeHash(location.hash.slice(1));go(VIEWS.includes(v)?v:'rank',true)});
 /* #notice-2026-10-20 → 회원이 보는 공지 화면 */
 /* #notice-날짜-att → 그 공지를 열고 참석표 칸으로 바로 이동 */
-let N_ATT=false;
-function openNoticeHash(h){const m=h.match(/^notice-(\d{4}-\d\d-\d\d)(-att)?$/);N_READ=m&&!VIEWER?m[1]:null;N_ATT=!!(m&&m[2]);return m?'notice':h}
+let N_ATT=false,TODAY_JUMP=null;
+function openNoticeHash(h){const tj=h.match(/^today-(?:g(\d+)|result)$/);if(tj){TODAY_JUMP=tj[1]?'round-'+(tj[1]-1):'scoreCard';return'today'}const m=h.match(/^notice-(\d{4}-\d\d-\d\d)(-att)?$/);N_READ=m&&!VIEWER?m[1]:null;N_ATT=!!(m&&m[2]);return m?'notice':h}
 function go(v,fromHistory){if(!fromHistory)N_READ=null;if(!fromHistory&&!VIEWER&&v!==VIEW)try{history.pushState(null,'',v==='rank'?location.pathname+location.search:'#'+v)}catch(e){}
   VIEW=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   $$('#tabs button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
@@ -1895,7 +1895,8 @@ function scheduleDialog(y){
 /* ============ 카톡 공유 ============ */
 /* 휴대폰·태블릿에서만 공유 창(카톡 선택)을 띄움. PC는 웹에서 카카오톡 PC 앱으로 글을 넘길 방법이 없어 복사로 대신함 */
 const isMobileDev=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
-async function shareText(text,title){
+async function shareText(text,title,link){
+  if(link){text=`${text}\n\n${link[1]}\n${appUrl()}#${link[0]}`;try{history.replaceState(null,'','#'+link[0])}catch(e){}}
   if(!isMobileDev()){copyText(text,'복사했어요. PC 카카오톡 채팅방에 붙여넣기(Ctrl+V) 하세요!');return}
   try{if(navigator.share){await navigator.share({title:title||S.clubName,text});return}}catch(e){if(e&&e.name==='AbortError')return}
   copyText(text)}
@@ -1903,24 +1904,29 @@ const nmD=id=>`${mName(id)}(${mDama(id)})`;
 function meetHead(D){const meta=D.kind?{kind:D.kind,round:D.round}:autoMeta(D.date,D.editingId);
   return `🎱 ${S.clubName} · ${fmtDate(D.date)} ${meta.kind==='flash'?'번개 모임':meta.round+'라운드 '+KIND[meta.kind]}${isDouble(D)?' 🔥'+S.rules.doubleMult+'배':''}`}
 function roundText(D,ri){const rd=D.rounds[ri];const ps=roundPlayers(rd);
-  let t=`${meetHead(D)}\n[${ri+1}경기 대진표] ${ps.length}명\n`;
+  let t=`${meetHead(D)}\n[${ri+1}경기 대진표] ${ps.length}명\n`+roundBody(D,ri);
+  const sc=schedOf(String(D.date).slice(0,4));if(S.venue)t+=`\n📍 ${S.venue.name}${sc&&sc.time?' · '+sc.time:''}`;
+  return t.trim()}
+function roundBody(D,ri){const rd=D.rounds[ri];const ps=roundPlayers(rd);let t='';
   rd.tables.forEach((tb,ti)=>{t+=`\n▶ ${ti+1}번 테이블 · ${tb.type==='team'?'2:2 겐페이':'개인전'}${tb.tag?' ('+tb.tag.replace('앞 경기 ','')+')':''}\n`;
     if(tb.type==='team'){const sm=a=>a.reduce((x,i)=>x+mDama(i),0);
       t+=`  A팀 ${tb.A.map(nmD).join(' · ')} = ${sm(tb.A)}${tb.win==='A'?' 🏆승':''}\n  B팀 ${tb.B.map(nmD).join(' · ')} = ${sm(tb.B)}${tb.win==='B'?' 🏆승':''}\n`}
     else{const o=tb.order||[];t+=o.length===tb.players.length?'  '+o.map((id,i)=>`${i+1}등 ${nmD(id)}`).join(' · ')+'\n':'  '+tb.players.map(nmD).join(' · ')+'\n'}});
   const rest=D.attendees.filter(id=>!ps.includes(id));if(rest.length)t+=`\n쉬는 사람: ${rest.map(mName).join(', ')}\n`;
-  const sc=schedOf(String(D.date).slice(0,4));if(S.venue)t+=`\n📍 ${S.venue.name}${sc&&sc.time?' · '+sc.time:''}`;
-  return t.trim()}
+  return t}
 function todayText(D){const meta=D.kind?{kind:D.kind,round:D.round||1}:autoMeta(D.date,D.editingId);
   const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
   const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
-  let t=`${meetHead(D)}\n[오늘 경기 결과] 참석 ${D.attendees.length}명\n\n`;
-  list.forEach((x,i)=>{t+=`${i+1}. ${mName(x.id)} ${fmtP(x.p)}점 (${x.detail.map(d=>d.rank).join('/')||'-'})\n`});
+  let t=`${meetHead(D)}\n[오늘의 결과] 참석 ${D.attendees.length}명\n`;
+  D.rounds.forEach((rd,ri)=>{t+=`\n━━ ${ri+1}경기${ri>=S.rules.gamesPerDay?' (친선)':''} ━━\n`+roundBody(D,ri).replace(/^\n/,'')});
+  const rk=denseRanks(list.map(y=>y.p));
+  t+=`\n━━ 오늘의 점수 ━━\n`;
+  list.forEach((x,i)=>{t+=`${rk[i]}. ${mName(x.id)} ${fmtP(x.p)}점 · ${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'경기 없음'}\n`});
   if(meta.kind==='flash')t+='\n※ 번개 모임은 친선 경기로 승점 미반영';
   return t.trim()}
 
 /* ============ 2. 오늘 모임 ============ */
-let swapRound=-1,swapSel=null,attOpen=false,nextOpen=false;
+let swapRound=-1,swapSel=null,attOpen=false,nextOpen=false,extraOpen=false,PV_SWAP=false;
 const roundDone=rd=>rd.tables.every(t=>tableDone(t)||!valid(t));
 function daySteps(D){const G=Math.max(S.rules.gamesPerDay,D.rounds.length);
   const L=[{t:'참석',to:'attCard',done:!!(D.pending1||D.rounds.length)}];
@@ -1979,7 +1985,8 @@ function renderToday(){
     // 다음 경기 패널
     const k=D.rounds.length+1;D.nextOut=(D.nextOut||[]).filter(id=>D.attendees.includes(id));
     const np=D.attendees.filter(id=>!D.nextOut.includes(id));const prevDone=D.rounds[D.rounds.length-1].tables.every(t=>tableDone(t)||!valid(t));
-    const pv=getPreviews(D,np,prevDone);
+    if(k>S.rules.gamesPerDay&&!extraOpen)h+=`<div class="card" id="nextPanel"><button class="btn ghost block" id="btnExtraOpen"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>${k}경기 만들기 (친선 · 점수 미반영)</button></div>`;
+    else{const pv=getPreviews(D,np,prevDone);
     h+=`<div class="card" id="nextPanel"><h2>${k}경기 대진표 만들기${k>S.rules.gamesPerDay?' <span class="pill gray">친선</span>':''}</h2>
       ${nextOpen||D.nextOut.length?`<p class="sub"><b>빠지는 사람만 눌러서 제외</b>하세요. 제외된 사람은 이 경기를 '안 뛴 판'(${noGameNow(D)}점)으로 받아요.</p>
       <div class="row between" style="margin-bottom:8px"><span class="b" style="color:var(--felt)">참가 ${np.length}명${D.nextOut.length?` <span class="small" style="color:var(--red)">· 제외 ${D.nextOut.length}명</span>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="btnNextAll">모두 참가</button><button class="btn ghost sm" id="btnNextNone">전원 선택해제</button></span></div>
@@ -1989,18 +1996,21 @@ function renderToday(){
         return`<button aria-pressed="${sel}" class="opt ${sel?'on':''} ${x.tables?'':'off'} ${pv.rec===key?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}">${pv.rec===key?'<span class="recb">추천</span>':''}<span class="on2">${esc(m.short||m.name)}</span></button>`}).join('')}</div>
       ${optInfoHTML(pv,np)}
       ${tolOptHTML(pv.sel)}
-      ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
-      <div class="row eq2" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>다른 조합</button><button class="btn lg" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>${k}경기 대진 확정</button></div>
-      <p class="small muted hint" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`;
+      ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>
+      <div class="rd-acts"><button class="btn ${PV_SWAP?'':'ghost'} sm" id="btnPvSwap" style="${PV_SWAP?'background:var(--blue)':''}">${PV_SWAP?'✓ 바꾸기 끝':'<svg class="ic" aria-hidden="true"><use href="#i-arrow-left-right"/></svg>자리 바꾸기'}</button><button class="btn line sm" id="btnPvAgain"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg>다시 짜기</button></div>
+      ${PV_SWAP?pvHint():''}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,PV_SWAP?'p2':'')).join('')}`:''}
+      <button class="btn lg block" id="btnAddRound" style="margin-top:12px" ${pv.items[pv.sel]?.tables?'':'disabled'}>${k}경기 확정</button>
+      <p class="small muted hint" style="margin:8px 0 0">확정하면 ${k}경기 카드가 생기고, 경기가 끝나면 거기서 승패를 눌러요.</p></div>`}
     const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
     const allDone=D.rounds.slice(0,S.rules.gamesPerDay).every(r=>r.tables.every(t=>tableDone(t)||!valid(t)));
     h+=`<div class="card" id="scoreCard"><h2>오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${noGameNow(D)}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
       <table class="t"><tr><th>등수</th><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map((x,i)=>`<tr><td>${rankBadge(denseRanks(list.map(y=>y.p))[i])}</td><td class="b">${en(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
       ${allDone?'':`<p class="small" style="color:#8a5300;margin:10px 0 0">결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${noGameNow(D)}점)으로 계산돼요.</p>`}
-      <button class="btn kko block" id="btnShareToday" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>오늘 결과 카톡 공유</button>
+      <button class="btn kko block lg" id="btnShareToday" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>오늘의 결과 카톡공유</button>
       <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
-  el.innerHTML=h;bindToday()}
+  el.innerHTML=h;bindToday();
+  if(TODAY_JUMP&&$('#'+TODAY_JUMP,el)){const j=TODAY_JUMP;TODAY_JUMP=null;setTimeout(()=>$('#'+j)?.scrollIntoView({block:'start'}),80)}}
 let previewCache=null;
 /* 편성 방식 설명 칸: 제목 · 수치 칩 · 추천 · (자세히) 설명 단락 · 쓸 수 없는 방식 */
 function statChips(st){const a=[];const tol=num(S.rules.mixTol,100);
@@ -2137,14 +2147,16 @@ function bindToday(){
   $('#btnOptInfo')?.addEventListener('click',()=>{OPT_INFO=!OPT_INFO;renderToday();keepY()});
   $$('[data-method]',el).forEach(b=>b.onclick=()=>{PV_SEL=null;previewCache.sel=b.dataset.method;renderToday();toPv()});
   $$('[data-ccomp]',el).forEach(b=>b.onclick=()=>{CUSTOM_COMP=+b.dataset.ccomp;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const t=makeCustomRound(D,np);if(t)previewCache.items.custom={tables:t,stat:roundStats(t,D.rounds)};renderToday();toPv()});
-  $('#btnPvAgain').onclick=()=>{PV_SEL=null;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const sel=previewCache.sel;
+  $('#btnExtraOpen')?.addEventListener('click',()=>{extraOpen=true;renderToday();keepPanel()});
+  $('#btnPvSwap')?.addEventListener('click',()=>{PV_SWAP=!PV_SWAP;PV_SEL=null;renderToday();toPv()});
+  if($('#btnPvAgain'))$('#btnPvAgain').onclick=()=>{PV_SEL=null;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const sel=previewCache.sel;
     const m=METHODS[sel];const t=(sel==='balance'&&curStyle()==='mix'&&previewCache.items[sel]?.tables)?mixSwap(previewCache.items[sel].tables):m.make(D,np);if(t){previewCache.items[sel]={tables:t,stat:roundStats(t,D.rounds)}}renderToday();toPv();toast('다른 조합을 보여드려요')};
-  $('#btnAddRound').onclick=()=>{const sel=previewCache.sel;const x=previewCache.items[sel];if(!x||!x.tables)return;
+  if($('#btnAddRound'))$('#btnAddRound').onclick=()=>{const sel=previewCache.sel;PV_SWAP=false;extraOpen=false;const x=previewCache.items[sel];if(!x||!x.tables)return;
     nextOpen=false;D.rounds.push({tables:clone(x.tables),method:sel});D.nextOut=[];swapRound=-1;swapSel=null;previewCache=null;save();renderToday();
     const n=D.rounds.length;toast(n>S.rules.gamesPerDay?`${n}경기는 친선 경기예요 (점수 미반영)`:`${n}경기 대진 확정!`);
     setTimeout(()=>$('#round-'+(n-1))?.scrollIntoView({behavior:'smooth',block:'start'}),60)};
-  $$('[data-share]',el).forEach(b=>b.onclick=()=>shareText(roundText(D,+b.dataset.share),`${+b.dataset.share+1}경기 대진표`));
-  $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘 경기 결과'));
+  $$('[data-share]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.share;shareText(roundText(D,ri),`${ri+1}경기 대진표`,['today-g'+(ri+1),`👉 ${ri+1}경기 대진표 보기`])});
+  $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘의 결과',['today-result','👉 오늘의 결과 보기']));
   $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);swapRound=-1;previewCache=null;save();renderToday()});
   $$('[data-reshuffle]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.reshuffle;const rd=D.rounds[ri];
     const has=rd.tables.some(t=>t.win||(t.order&&t.order.length));
@@ -2605,7 +2617,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-69 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-70 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

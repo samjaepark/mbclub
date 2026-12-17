@@ -633,7 +633,7 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ib .cir .ic{width:17px;height:17px;vertical-align:0}.ib .cir b{font-size:15px;font-weight:900;line-height:1;font-family:Arial,var(--sans)}
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
 .ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
-.ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.v-photo{display:block;width:100%;aspect-ratio:939/547;object-fit:cover;border-radius:12px;margin:10px 0 4px;background:var(--soft)}
+.ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.v-top{display:flex;align-items:center;gap:12px}.v-photo{flex:none;display:block;width:calc(92px*var(--fs));aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--soft);margin-top:6px}.v-photo img{width:100%;height:100%;object-fit:cover;display:block}
 .walk{font-weight:500;color:var(--felt);font-size:.92em}
 .chips,.row.wrap:has(>.chip){justify-content:center}
 .ib.edit .cir{background:#5b6b8c}.ib.del .cir{background:#d9534a}
@@ -1787,8 +1787,8 @@ function renderCal(){
     <li><b>번개 모임</b>은 친선 경기로, 승점은 반영하지 않아요.</li>
     <li>12월 주모임은 모든 게임 점수 <b>${num(R?.doubleMult,2)}배</b> 미션!</li></ol></div>`;
   if(venue){const q=mapQ(venue.search||venue.addr);
-    h+=`<div class="card"><h2>모임 장소</h2>${venue.photo?`<img class="v-photo" src="${esc(venue.photo)}" alt="${esc(venue.name)} 건물 모습" loading="lazy">`:''}<div class="b" style="font-size:calc(17px*var(--fs));margin-top:6px">${esc(venue.name)}</div>
-      <div class="small" style="margin-top:2px">${esc(venue.addr)}</div>${venue.near?`<div class="small muted">${esc(venue.near)}</div>`:''}
+    h+=`<div class="card"><h2>모임 장소</h2><div class="v-top"><div class="grow"><div class="b" style="font-size:calc(17px*var(--fs));margin-top:6px">${esc(venue.name)}</div>
+      <div class="small" style="margin-top:2px">${esc(venue.addr)}</div>${venue.near?`<div class="small muted">${esc(venue.near)}</div>`:''}</div>${venue.photo?`<a class="v-photo" href="${esc(venue.photo)}" target="_blank" rel="noopener" aria-label="건물 사진 크게 보기"><img src="${esc(venue.photo)}" alt="${esc(venue.name)} 건물 모습" loading="lazy"></a>`:''}</div>
       <div class="ibs">${ib('naver','네이버 지도',`href="${q.naver}"`)}${ib('kakao','카카오맵',`href="${q.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(venue.search||venue.addr)}"`)}${ib('copy','주소 복사','id="btnCopyAddr"')}</div>
       ${(venue.parking||[]).length?`<hr class="sep"><div class="b small" style="margin-bottom:6px">인근 공영주차장</div>${byWalk(venue.parking).map(pk=>{const pq=mapQ(pk.search||pk.name);return`<div style="padding:8px 0;border-top:1px solid #f0f3f1"><div class="row between" style="gap:8px"><span class="b" style="font-size:calc(14px*var(--fs))">${esc(pk.name)}${pk.walk?` <span class="walk">(${esc(walkTxt(pk.walk))})</span>`:''}</span><span class="ibs sm">${ib('naver','네이버',`href="${pq.naver}"`)}${ib('kakao','카카오',`href="${pq.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(pk.search||pk.name)}"`)}</span></div><div class="small muted">${esc(pk.addr)}${pk.info?' · '+esc(pk.info):''}</div></div>`}).join('')}
       <p class="small muted hint" style="margin:8px 0 0">요금·운영시간은 바뀔 수 있어요. 출발 전 지도 앱에서 확인하세요.</p>`:''}
@@ -2550,7 +2550,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-54 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-55 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

@@ -499,6 +499,14 @@ body.fs-xl .n-acts{flex-direction:column}body.fs-xl .n-acts .btn{flex:none}
 .rlist+.motto{margin-top:8px}
 .n-read .motto{margin:20px calc(var(--pad)*-1)}
 .n-read a{color:var(--felt);font-weight:700;word-break:break-all}
+.att{border-top:1px solid var(--line)}
+.att-r{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:14px 0;text-align:left;border-bottom:1px solid var(--line)}
+.att-r:not(:disabled):hover{background:#f6f8f6}
+.att-h{display:block;font-size:calc(14.5px*var(--fs));color:var(--ink2);font-weight:600}
+.att-n{display:block;margin-top:4px;font-size:calc(17px*var(--fs));font-weight:700;line-height:1.5;word-break:keep-all}.att-n.none{color:var(--felt);font-weight:600}
+.att-c{flex:none;font-size:calc(16px*var(--fs));color:var(--felt)}.att-r .ic{flex:none;color:var(--ink3)}
+#pkGrid .mem{display:flex;flex-direction:column;justify-content:flex-start}
+.att-w{margin:12px 0 0}#nrSend{margin-top:16px}
 </style>
 </head>
 <body>
@@ -709,7 +717,7 @@ async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer)
   SYNC.busy=true;const before=SYNC.rev;
   try{const res=await apiPost({action:'batch',ops:ops.map(o=>o.del?{col:o.col,id:o.id,del:true}:{col:o.col,id:o.id,data:o.data})});
     ops.forEach(o=>{if(o.del)delete SYNC.synced[o._k];else SYNC.synced[o._k]=o._j});SYNC.rev=res.rev;persistSynced();setSync('ok');
-    if(before>=0&&res.rev!==before+1)setTimeout(()=>pullNow(),300)}  // 그사이 다른 회원이 바꾼 게 있으면 받아오기
+    if(before>=0&&res.rev!==before+1){SYNC.stale=true;setTimeout(()=>pullNow(),300)}}  // 그사이 다른 회원이 바꾼 게 있으면 받아오기
   catch(e){console.warn(e);if(e.message==='pin'){SYNC.busy=false;SYNC.timer=-1;onPinRejected();return}setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}
   finally{SYNC.busy=false}}
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!$('.ov')||!!$('.lb')};
@@ -718,11 +726,11 @@ async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=t
     if(SAVES!==n0&&Object.keys(SYNC.synced).length)return;   // 받는 사이 이 휴대폰에서 고친 게 있으면 먼저 보내고 다시 받음
     if(!Object.keys(data).length){SYNC.busy=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
     const syn={};for(const c in data)for(const id in data[c])syn[c+'\u0001'+id]=JSON.stringify(data[c][id]);
-    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
+    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;SYNC.stale=false;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
     if(JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
   catch(e){console.warn(e);setSync('offline')}finally{SYNC.busy=false}}
 async function checkRemote(){if(!cloudOn()||SYNC.busy||SYNC.timer||document.hidden)return;
-  try{const j=await apiGet('action=rev');if(j.rev!==SYNC.rev)await pullNow();else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
+  try{const j=await apiGet('action=rev');if(SYNC.stale||j.rev!==SYNC.rev)await pullNow();else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
 async function startSync(){if(!cloudOn()){setSync('local');return}loadSynced();
   if(Object.keys(SYNC.synced).length){await pushNow()}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
   await pullNow()}
@@ -1290,7 +1298,7 @@ function noticeOnline(){const n=savedNotice(NT.date);if(!n||n.k!==NT.kind||n.a!=
 let nSaving=false;
 const linkText=()=>`${NT.emo==='0'?'':'📢 '}${S.clubName} ${+NT.date.slice(5,7)}월 ${NT.kind==='first'?'모임 공지':NT.kind==='remind'?'참석표 마감 알림':'모임 당일 안내'}\n${noticeUrl(NT.date)}`;
 function renderLinkCard(){const c=$('#nLinkCard');if(!c)return;const on=noticeOnline(),old=!on&&!!savedNotice(NT.date);
-  c.innerHTML=`<h2>공지 링크</h2><p class="sub">${on?'저장됐어요. 이제 링크를 보내면 회원들이 바로 볼 수 있어요.':old?'고친 내용이 아직 저장되지 않았어요. 저장한 뒤 링크를 보내 주세요.':'먼저 저장하면 링크를 보낼 수 있어요. 링크를 누르면 공지, 참석표 복사, 길찾기가 나와요.'}</p>`
+  c.innerHTML=`<h2>공지 링크</h2><p class="sub">${on?'저장됐어요. 이제 링크를 보내면 회원들이 바로 볼 수 있어요.':old?'고친 내용이 아직 저장되지 않았어요. 저장한 뒤 링크를 보내 주세요.':'먼저 저장하면 링크를 보낼 수 있어요. 링크를 누르면 공지, 참석표, 길찾기가 나와요.'}</p>`
     +(on?`<div class="n-acts"><button class="btn ${navigator.share?'ghost':''}" id="nCopyLink">${ic('copy')}링크 복사</button>${navigator.share?`<button class="btn kko" id="nShareLink">${ic('message-circle')}카톡으로 보내기</button>`:''}</div><button class="btn ghost block" id="nOpen" style="margin-top:8px">${ic('eye')}회원 화면 보기</button>`
       :`<button class="btn block" id="nLink" ${nSaving?'disabled':''}>${nSaving?ic('clock')+'저장 중… 잠시만 기다려 주세요':ic('link')+'공지 저장하고 링크 만들기'}</button>`);
   $('#nCopyLink')?.addEventListener('click',()=>copyText(linkText()));$('#nShareLink')?.addEventListener('click',()=>shareText(linkText()));
@@ -1337,7 +1345,7 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
       <label class="row" style="gap:10px"><input type="checkbox" id="nBook" ${NT.booked?'checked':''}> 식당을 예약했어요 (끄면 '미예약' 표시)</label>
       <div class="field"><label class="f" for="nDue">작성 마감일</label><input id="nDue" type="date" data-nf="due" value="${NT.due}" max="${e.d}"></div>
       ${e.t==='sub'?`<label class="row" style="gap:10px"><input type="checkbox" id="nPlace" ${NT.place?'checked':''}> 부모임 장소 추천 받기</label>`:''}</details></div>
-  ${first?msg('nA','1. 인사와 안내','먼저 이 글을 보내세요. 눌러서 고칠 수 있어요.',NT.a)+msg('nB','2. 참석표','이어서 보내면 회원들이 복사해 000 자리에 이름을 적어요.',NT.b)+`<div class="card"><h2>한 번에 복사</h2><p class="sub">인사와 안내, 참석표를 글 하나로 붙여서 보내요.</p><button class="btn line block" id="nBoth">${ic('copy')}공지와 참석표 함께 복사</button></div>`:msg('nA',NT.kind==='remind'?'마감 알림':'당일 안내','눌러서 고칠 수 있어요.',NT.a)}
+  ${first?msg('nA','1. 인사와 안내','먼저 이 글을 보내세요. 눌러서 고칠 수 있어요.',NT.a)+msg('nB','2. 참석표','공지 링크에서는 회원들이 이름을 눌러 넣을 수 있어요. 글로 보낼 때는 이 참석표를 복사하세요.',NT.b)+`<div class="card"><h2>한 번에 복사</h2><p class="sub">인사와 안내, 참석표를 글 하나로 붙여서 보내요.</p><button class="btn line block" id="nBoth">${ic('copy')}공지와 참석표 함께 복사</button></div>`:msg('nA',NT.kind==='remind'?'마감 알림':'당일 안내','눌러서 고칠 수 있어요.',NT.a)}
   <div class="card" id="nLinkCard" aria-live="polite"></div>
   <div class="card"><h2>공지 보낼 날 알림</h2><p class="sub">모임 2주 전 오전 10시에 휴대폰 달력이 알려 줘요. 일정이 바뀌면 다시 넣어 주세요.</p><button class="btn line block" id="nIcs">${ic('calendar-days')}휴대폰 달력에 넣기</button></div>`;
   const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
@@ -1362,6 +1370,50 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
 const linkify=x=>esc(x).replace(/https?:\/\/[^\s<&]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 function noticeBody(x){const m=x.match(/\n*━{4,}\n([\s\S]*?)\n━{4,}\n*/);if(!m)return linkify(x);
   return linkify(x.slice(0,m.index))+mottoHTML(m[1].replace(/🙏 ?|✨ ?/gu,''))+linkify(x.slice(m.index+m[0].length))}
+/* ============ 참석표 ============
+   답은 회원마다 따로 저장(members[].att[날짜]) → 여러 명이 한꺼번에 적어도 서로 지우지 않음 */
+const ATT=[['m','식사 참석자'],['g','게임 참석자'],['n','불참 예정자']];
+let attLocal={};                                                   // 비밀번호를 넣지 않은 휴대폰: 이 화면에서만
+const attOf=(m,d)=>attLocal[d]?.[m.id]||m.att?.[d]||null;
+const attIds=(d,k)=>activeMembers().filter(m=>attOf(m,d)?.[k]).sort((a,b)=>(attOf(a,d).at||0)-(attOf(b,d).at||0)||a.name.localeCompare(b.name,'ko')).map(m=>m.id);
+/* 참석표 글에서 식사·게임·불참 줄을 찾음. 총무가 직접 적어 둔 이름(명단에 없는 분 등)도 남김 */
+function parseSheet(b){const L=String(b||'').split('\n'),sec={};let cur=null;
+  L.forEach((l,i)=>{if(/^\s*-/.test(l)){if(cur&&sec[cur].row<0){sec[cur].row=i;sec[cur].extra=l.replace(/^\s*-\s*/,'').split(',').map(x=>x.trim()).filter(x=>x&&!/^0+$/.test(x))}return}
+    if(/^\s*(=>|<)/.test(l)){cur=null;return}
+    const k=/불참/.test(l)?'n':/식사/.test(l)?'m':/게임/.test(l)?'g':null;if(k&&!sec[k]){sec[k]={head:l.replace(/^[^0-9A-Za-z가-힣]+/,''),row:-1,extra:[]};cur=k}else if(l.trim())cur=null});
+  const ks=ATT.map(x=>x[0]).filter(k=>sec[k]&&sec[k].row>=0);return{L,sec,ks,due:(L.find(l=>/^\s*=>/.test(l))||'').replace(/^\s*=>\s*/,'')}}
+const attNames=(p,d,k)=>{const a=attIds(d,k).map(mName);return[...p.sec[k].extra.filter(x=>!a.includes(x)),...a]};
+function filledSheet(d,b){const p=parseSheet(b),L=p.L.slice();p.ks.forEach(k=>{const n=attNames(p,d,k);L[p.sec[k].row]='  - '+(n.length?`${n.join(', ')} (${n.length}명)`:'')});return L.join('\n').trim()}
+function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class="card"><h2>참석표</h2><div class="n-form" style="margin-top:12px">${esc(b)}</div><button class="btn kko block" id="nrSend">${ic('message-circle')}확인 및 내용전달</button></div>`;
+  const open=daysTo(d)>=0,said=new Set(p.ks.flatMap(k=>attIds(d,k))),wait=activeMembers().filter(m=>m.kind!=='준'&&!said.has(m.id)&&!p.ks.some(k=>p.sec[k].extra.includes(m.name)));
+  return`<div class="card"><h2>참석표</h2><p class="sub">${open?'칸을 눌러 이름을 넣어 주세요. 다 넣은 뒤 아래 노란 버튼을 누르면 단톡방에 보낼 수 있어요.':'지난 모임이에요'}${open&&p.due?`<br><b>${esc(p.due)}</b>`:''}</p>
+    <div class="att">${p.ks.map(k=>{const n=attNames(p,d,k),t=ATT.find(x=>x[0]===k)[1];return`<button class="att-r" data-attk="${k}" ${open?'':'disabled'}><span class="grow"><span class="att-h">${esc(p.sec[k].head)}</span><span class="att-n ${n.length?'':'none'}">${n.length?n.map(esc).join(', '):open?`눌러서 ${t} 넣기`:'없음'}</span></span><b class="att-c">${n.length}명</b>${open?ic('pencil'):''}</button>`}).join('')}</div>
+    ${open&&wait.length?`<p class="small muted att-w">아직 답하지 않은 회원 ${wait.length}명: ${wait.map(m=>esc(m.name)).join(', ')}</p>`:''}
+    ${attLocal[d]?`<p class="small att-w" style="color:var(--blue)">비밀번호를 넣지 않아 이 화면에만 적혀 있어요. 노란 버튼으로 단톡방에 꼭 보내 주세요.</p>`:''}
+    <button class="btn kko block lg" id="nrSend">${ic('message-circle')}확인 및 내용전달</button></div>`}
+function attPicker(d,k){const t=ATT.find(x=>x[0]===k)[1],L=activeMembers().slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')),was=new Set(attIds(d,k)),now=new Set(was);
+  const other=m=>{const a=attOf(m,d);return!a?'':k==='n'?(a.m||a.g?'참석':''):a.n?'불참':a[k==='m'?'g':'m']?(k==='m'?'게임 참석':'식사 참석'):''};
+  const cell=m=>{const on=now.has(m.id);return`<button class="mem ${on?'on':''}" data-pk="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ic('check'):''}</span><span class="n">${esc(m.name)}</span><span class="d">${other(m)||'&nbsp;'}</span></button>`};
+  const cp=k==='g'?['m','식사 참석자 그대로 넣기']:k==='m'?['g','게임 참석자 그대로 넣기']:null,cps=cp?attIds(d,cp[0]):[];
+  modal(t,`<p class="sub" style="margin-top:0">${k==='n'?'못 오는 분을 눌러 주세요. 식사와 게임 명단에서는 자동으로 빠져요.':'오는 분을 눌러 주세요. 다시 누르면 빠져요.'}</p>${cps.length?`<button class="btn line block" id="pkCopy" style="margin-bottom:12px">${cp[1]} (${cps.length}명)</button>`:''}<div class="grid3" id="pkGrid">${L.map(cell).join('')}</div>`,
+    {onOpen:ov=>{const g=$('#pkGrid',ov),draw=()=>{const id=document.activeElement?.dataset?.pk;g.innerHTML=L.map(cell).join('');if(id)$(`[data-pk="${CSS.escape(id)}"]`,g)?.focus({preventScroll:true})};
+       g.onclick=e=>{const b=e.target.closest('[data-pk]');if(!b)return;const id=b.dataset.pk;now.has(id)?now.delete(id):now.add(id);draw()};
+       const c=$('#pkCopy',ov);if(c)c.onclick=()=>{cps.forEach(id=>now.add(id));draw()}},
+     actions:[{label:'취소',cls:'ghost'},{label:'이름 넣기',fn:()=>{const add=[...now].filter(x=>!was.has(x)),del=[...was].filter(x=>!now.has(x));if(add.length||del.length)setTimeout(()=>saveAtt(d,k,add,del),0)}}]})}
+async function saveAtt(d,k,add,del){
+  const next=(m,on)=>{const a={...(attOf(m,d)||{})};if(on){a[k]=1;if(k==='n'){delete a.m;delete a.g}else delete a.n}else delete a[k];a.at=Date.now();return a};
+  const jobs=[...add.map(id=>[id,true]),...del.map(id=>[id,false])];
+  let write=canWrite();if(!write){write=await askPin('참석표를 모두에게 저장하려면 모임 비밀번호가 필요해요. 이 휴대폰에서 한 번만 넣으면 돼요.');if(write)setSync('ok')}
+  if(!write){const o=attLocal[d]=attLocal[d]||{};jobs.forEach(([id,on])=>{const m=mById(id);if(m)o[id]=next(m,on)});if(VIEW==='notice')renderNotice();return}
+  // 비밀번호 없이 적어 둔 것이 있으면 함께 저장
+  const loc=attLocal[d]||{},old=addDays(todayStr(),-60),ids=new Set([...Object.keys(loc),...jobs.map(j=>j[0])]),job=new Map(jobs);
+  ids.forEach(id=>{const m=mById(id);if(!m)return;const a=job.has(id)?next(m,job.get(id)):loc[id];const all={...(m.att||{}),[d]:a};for(const x in all)if(x<old)delete all[x];m.att=all});
+  delete attLocal[d];save();const y=scrollY;if(VIEW==='notice')renderNotice();scrollTo(0,y);
+  const ok=await flushKeys([...ids].map(id=>'members\u0001'+id));
+  if(ok)toast('참석표에 저장했어요');else if(SYNC.timer!==-1)toast('아직 저장하지 못했어요. 인터넷이 연결되면 자동으로 저장돼요',3500)}
+/* 고른 항목이 공용 저장소에 올라갈 때까지 기다림 */
+async function flushKeys(keys,ms=30000){if(!cloudOn())return true;const end=Date.now()+ms,done=()=>{const c=rowsOf(S);return keys.every(k=>!c[k]||SYNC.synced[k]===JSON.stringify(c[k].data))};
+  while(Date.now()<end){if(SYNC.timer===-1)return false;if(done())return true;if(!SYNC.busy)await pushNow();if(done())return true;await new Promise(r=>setTimeout(r,500))}return false}
 /* 회원이 링크로 여는 공지 화면 */
 function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
   const wait=cloudOn()&&!SYNC.fresh&&SYNC.state!=='offline';if(!n&&wait)setTimeout(()=>{if(N_READ===d&&VIEW==='notice')renderNotice()},700);
@@ -1370,10 +1422,11 @@ function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
   const q=S.venue&&(S.venue.search||S.venue.name),mp=q?mapQ(q):null,dd=daysTo(d);
   el.innerHTML=`<div class="card hero"><div class="small">${+d.slice(5,7)}월 모임 공지</div><div class="row between" style="align-items:flex-end;gap:12px"><div class="b n-when">${nDay(d)}${e?' '+esc(meetName(e)):''}</div><div class="score n-dd">${dd>0?'D-'+dd:dd===0?'오늘':'지남'}</div></div></div>
   <article class="card n-read">${noticeBody(n.a)}</article>
-  ${n.b?`<div class="card"><h2>참석표</h2><p class="sub">복사해서 단톡방에 붙여넣고 이름을 적어 주세요. 다른 분이 먼저 적었다면 그 글을 복사해 이어서 적어 주세요.</p><div class="n-form">${esc(n.b)}</div><button class="btn block" id="nrCopy">${ic('copy')}참석표 복사</button></div>`:''}
+  ${n.b?sheetCard(d,n.b):''}
   ${mp?`<div class="card"><h2>오시는 길</h2><p class="sub">${esc(S.venue.name)}${S.venue.addr?'<br>'+esc(S.venue.addr):''}</p><div class="n-acts"><a class="btn line" href="${esc(mp.naver)}" target="_blank" rel="noopener">네이버 지도</a><a class="btn line" href="${esc(mp.kakao)}" target="_blank" rel="noopener">카카오맵</a></div></div>`:''}
   <div class="card"><button class="btn ghost block" id="nrEdit">${ic('pencil')}공지 만들기 화면으로</button></div>`;
-  $('#nrCopy')?.addEventListener('click',()=>copyText(n.b));
+  $$('[data-attk]',el).forEach(b=>b.onclick=()=>attPicker(d,b.dataset.attk));
+  $('#nrSend')?.addEventListener('click',()=>shareText(filledSheet(d,n.b)+`\n\n참석 남기기 ${noticeUrl(d)}`));
   $('#nrEdit').onclick=()=>{N_READ=null;try{history.replaceState(null,'','#notice')}catch(e){}setNoticeDate(eventOn(d)&&d>=todayStr()?d:(upcoming(1)[0]||{d}).d);renderNotice();scrollTo(0,0)}}
 
 /* ============ 1. 순위 ============ */
@@ -2320,7 +2373,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-44 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-45 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

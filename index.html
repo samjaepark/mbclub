@@ -192,10 +192,10 @@ a.lnk,button.lnk{display:inline-flex;align-items:center;gap:6px;min-height:44px!
 
 /* 기록·더보기 목록 */
 .hrow{background:#fff;border-bottom:1px solid var(--line)}
-.hrow>button,.mitem{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:13px var(--pad);text-align:left}
-.hrow>button:hover,.mitem:hover{background:#f6f8f6}
+.hrow-top>button[data-open],.mitem{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:13px var(--pad);text-align:left}
+.hrow-top>button[data-open]:hover,.mitem:hover{background:#f6f8f6}
 .hrow .ttl,.mitem b{font-size:calc(17px*var(--fs));font-weight:700}
-.hrow>button .ic{color:var(--ink3)}.hrow>button[aria-expanded=true] .ic{transform:rotate(180deg)}
+.hrow-top>button[data-open] .ic{color:var(--ink3)}.hrow-top>button[data-open][aria-expanded=true] .ic{transform:rotate(180deg)}
 .mitem{background:#fff;border-bottom:1px solid var(--line)}
 .mitem small{display:block;font-size:calc(14px*var(--fs));color:var(--ink3)}
 .mitem .ic:first-child{width:24px;height:24px;color:var(--felt)}
@@ -612,9 +612,12 @@ body.fs-xl .fl{grid-template-columns:1fr;gap:4px}body.fs-xl .fl .seg{grid-templa
 /* 기록 */
 .seg.views{margin:10px var(--pad) 2px;background:#edf1ef}.seg.views button{min-height:40px}.seg.views .on,.seg.views .on:hover{background:var(--felt);color:#fff}
 .toolbar{padding:0 var(--pad)}.xbtn{box-shadow:none;background:none;padding:0 4px}
-.hrow>button{display:grid;grid-template-columns:calc(54px*var(--fs)) 1fr auto 14px;gap:10px;min-height:50px;padding:4px var(--pad)}
+.hrow-top{position:relative}
+.hsh{position:absolute;top:50%;right:calc(var(--pad) + 24px);transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fee500;color:#3a1d1d}
+.hsh .ic{width:14px;height:14px}
+.hrow-top>button[data-open]{display:grid;grid-template-columns:calc(54px*var(--fs)) 1fr auto 30px 14px;gap:10px;min-height:50px;padding:4px var(--pad)}
 .hrow .r{font-size:calc(14px*var(--fs));font-weight:700;text-align:center;border-radius:7px;padding:4px 0;background:var(--felt-l);color:var(--felt);white-space:nowrap}.hrow .r.s{background:#f0f2f1;color:#45534c}.hrow .r.f{background:var(--sand);color:#4f3806}
-.hrow .ttl{font-size:calc(16px*var(--fs));font-weight:600}.hrow .mt{font-size:calc(13px*var(--fs));line-height:1.35}.hrow .pt{font-size:calc(17px*var(--fs));font-weight:700;color:var(--felt);white-space:nowrap}.hrow>button .ic{width:14px;height:14px}
+.hrow .ttl{font-size:calc(16px*var(--fs));font-weight:600}.hrow .mt{font-size:calc(13px*var(--fs));line-height:1.35}.hrow .pt{font-size:calc(17px*var(--fs));font-weight:700;color:var(--felt);white-space:nowrap}.hrow-top>button[data-open] .ic{width:14px;height:14px}
 .hrow .pill{font-size:calc(12px*var(--fs));padding:1px 5px;border-radius:5px;vertical-align:1px}
 .mc{width:26px;height:24px;display:inline-block;vertical-align:-6px;margin-right:4px}
 table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 4px}
@@ -1927,6 +1930,16 @@ function roundBody(D,ri){const rd=D.rounds[ri];const ps=roundPlayers(rd);let t='
     else{const o=tb.order||[];t+=o.length===tb.players.length?'  '+o.map((id,i)=>`${i+1}등 ${nmD(id)}`).join(' · ')+'\n':'  '+tb.players.map(nmD).join(' · ')+'\n'}});
   const rest=D.attendees.filter(id=>!ps.includes(id));if(rest.length)t+=`\n쉬는 사람: ${rest.map(mName).join(', ')}\n`;
   return t}
+/* 저장된 모임 결과 글 (모임별 기록의 카톡 아이콘) */
+function meetText(m){const meta=meetMeta(m),pts=meetingPoints(m,rulesAt(m.date),meta.round||1);
+  const D={date:m.date,attendees:m.attendees,rounds:m.rounds||[],double:m.double,kind:meta.kind,round:meta.round,editingId:m.id};
+  const list=m.attendees.map(id=>({id,...pts[id]})).filter(x=>x.p!=null).sort((a,b)=>b.p-a.p),rk=denseRanks(list.map(y=>y.p));
+  let t=`${meetHead(D)}\n[모임 결과] 참석 ${m.attendees.length}명\n`;
+  D.rounds.forEach((rd,ri)=>{t+=`\n━━ ${ri+1}경기${ri>=S.rules.gamesPerDay?' (친선)':''} ━━\n`+roundBody(D,ri).replace(/^\n/,'')});
+  t+=`\n━━ 점수 ━━\n`;
+  list.forEach((x,i)=>{t+=`${rk[i]}. ${mName(x.id)} ${fmtP(x.p)}점${(x.detail||[]).length?' · '+x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', '):''}\n`});
+  if(meta.kind==='flash')t+='\n※ 번개 모임은 친선 경기로 승점 미반영';
+  return t.trim()}
 function todayText(D){const meta=D.kind?{kind:D.kind,round:D.round||1}:autoMeta(D.date,D.editingId);
   const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
   const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
@@ -2238,12 +2251,13 @@ function renderHistory(){
   if(!ms.length){el.innerHTML=tabs0+ychips+`<div class="card empty">${histYear}년에 저장된 모임 기록이 없어요.</div>`;bindTop();return}
   el.innerHTML=tabs0+ychips+ms.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
     const meta=meetMeta(m);const pts=meetingPoints(m,rulesAt(m.date),meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).filter(o=>o.p!=null).sort((a,b)=>b.p-a.p)[0];
-    return`<div class="hrow"><button data-open="${m.id}" aria-expanded="false" aria-controls="h-${m.id}">
-      <span class="r ${meta.kind==='sub'?'s':meta.kind==='flash'?'f':''}">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind][0]}</span><span class="grow"><span class="ttl"><i class="dn">${+m.date.slice(5,7)}</i>월 <i class="dn">${+m.date.slice(8)}</i>일</span>${isDouble(m)?' <span class="pill gold">2배</span>':''}${meta.kind==='flash'?' <span class="pill gray">승점 미반영</span>':!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:''}<span class="mt">${m.points?'점수만 · ':''}참석 ${m.attendees.length}명${top?(()=>{const w=m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc);return` · 1등 ${w.length>3?w[0]+` 외 ${w.length-1}명`:w.join(', ')}`})():''}</span></span><span class="pt">${top?fmtP(top.p)+'점':''}</span>${ic('chevron-down')}</button>
+    return`<div class="hrow"><div class="hrow-top"><button data-open="${m.id}" aria-expanded="false" aria-controls="h-${m.id}">
+      <span class="r ${meta.kind==='sub'?'s':meta.kind==='flash'?'f':''}">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind][0]}</span><span class="grow"><span class="ttl"><i class="dn">${+m.date.slice(5,7)}</i>월 <i class="dn">${+m.date.slice(8)}</i>일</span>${isDouble(m)?' <span class="pill gold">2배</span>':''}${meta.kind==='flash'?' <span class="pill gray">승점 미반영</span>':!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:''}<span class="mt">${m.points?'점수만 · ':''}참석 ${m.attendees.length}명${top?(()=>{const w=m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc);return` · 1등 ${w.length>3?w[0]+` 외 ${w.length-1}명`:w.join(', ')}`})():''}</span></span><span class="pt">${top?fmtP(top.p)+'점':''}</span><span class="hsp"></span>${ic('chevron-down')}</button><button class="hsh" data-msend="${m.id}" aria-label="${+m.date.slice(5,7)}월 ${+m.date.slice(8)}일 결과 카톡으로 보내기">${ic('message-circle')}</button></div>
       <div class="hide" id="h-${m.id}" style="padding:0 var(--pad) 20px">${meetingDetailHTML(m,pts)}
       <div class="ibs">${m.points?'':ib('edit','수정',`data-edit="${m.id}"`)}${ib('del','삭제',`data-del="${m.id}"`)}</div></div></div>`}).join('');
   bindTop();
   fitGames();
+  $$('[data-msend]',el).forEach(b=>b.onclick=()=>{const m=S.meetings.find(x=>x.id===b.dataset.msend);if(m)shareText(meetText(m),'모임 결과',['meet-'+m.date,'👉 결과 자세히 보기'])});
   $$('[data-open]',el).forEach(b=>b.onclick=()=>b.setAttribute('aria-expanded',String(!$('#h-'+b.dataset.open).classList.toggle('hide'))));
   if(MEET_JUMP){const d=MEET_JUMP,mt=sortedMeetings().filter(m=>m.date===d).pop();
     if(mt){const y=yOf(d);if(histYear!==y){histYear=y;return renderHistory()}MEET_JUMP=null;const b=$(`[data-open="${CSS.escape(mt.id)}"]`,el);
@@ -2636,7 +2650,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-76 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-77 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

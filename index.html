@@ -657,7 +657,8 @@ function migrate(){
   const ms=S.meetings.slice().sort((a,b)=>a.date<b.date?-1:1);
   S.members.forEach(m=>{if(!m.damaBy){m.damaBy={};if(m.prevDama!=null)m.damaBy[String(+S.season-1)]=m.prevDama;m.damaBy[String(S.season)]=m.dama}});
   S.members.forEach(m=>{if(!m.joinRound){m.joinRound=(!m.joined||m.joined<='2000-01-01')?1:ms.filter(g=>g.date<m.joined).length+1}})}
-function save(){lsSet(KEY,JSON.stringify(S));if(cloudOn())schedulePush()}
+let SAVES=0;
+function save(){SAVES++;lsSet(KEY,JSON.stringify(S));if(cloudOn())schedulePush()}
 
 /* ============ 공용 저장소 (구글 Apps Script) 동기화 ============ */
 const API_DEFAULT='https://script.google.com/macros/s/AKfycbymXJHPs2-zxKiGat4PnHqqoL3FNhvxuyRH5D8q-X44uY4xKov26a4FyB0LDywe2TJg/exec';
@@ -676,7 +677,7 @@ function stateFromData(data){const st=defaultState();const v=c=>Object.values(da
   const s=data.settings||{};if(s.meta)Object.assign(st,s.meta);if(s.rules)st.rules=s.rules;if(s.rulesText)st.rulesText=s.rulesText.t;
   if(s.schedules)st.schedules=s.schedules;if(s.venue)st.venue=s.venue;if(s.draft)st.draft=s.draft.d;return st}
 async function apiGet(q){const r=await fetch(API+(API.includes('?')?'&':'?')+q,{redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');if('hasPin' in j)SYNC.hasPin=!!j.hasPin;return j}
-async function apiPost(body){body=Object.assign({pin:PIN},body);const r=await fetch(API,{method:'POST',body:JSON.stringify(body),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');return j}
+async function apiPost(body){body=Object.assign({pin:PIN},body);const txt=JSON.stringify(body);const r=await fetch(API,{method:'POST',body:txt,keepalive:document.hidden&&new Blob([txt]).size<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');return j}
 let pinAsking=null;
 function askPin(reason){if(pinAsking)return pinAsking;
   pinAsking=new Promise(res=>{let done=false;const finish=v=>{if(done)return;done=true;pinAsking=null;res(v)};
@@ -712,11 +713,12 @@ async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer)
   catch(e){console.warn(e);if(e.message==='pin'){SYNC.busy=false;SYNC.timer=-1;onPinRejected();return}setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}
   finally{SYNC.busy=false}}
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!$('.ov')||!!$('.lb')};
-async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');
+async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');const n0=SAVES;
   try{const j=await apiGet('action=all');const data=j.data||{};
+    if(SAVES!==n0&&Object.keys(SYNC.synced).length)return;   // 받는 사이 이 휴대폰에서 고친 게 있으면 먼저 보내고 다시 받음
     if(!Object.keys(data).length){SYNC.busy=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
     const syn={};for(const c in data)for(const id in data[c])syn[c+'\u0001'+id]=JSON.stringify(data[c][id]);
-    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
+    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
     if(JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
   catch(e){console.warn(e);setSync('offline')}finally{SYNC.busy=false}}
 async function checkRemote(){if(!cloudOn()||SYNC.busy||SYNC.timer||document.hidden)return;
@@ -725,7 +727,13 @@ async function startSync(){if(!cloudOn()){setSync('local');return}loadSynced();
   if(Object.keys(SYNC.synced).length){await pushNow()}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
   await pullNow()}
 setInterval(checkRemote,15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote();else if(SYNC.timer&&SYNC.timer!==-1)pushNow()});
+/* 일정표(공지 포함)가 공용 저장소에 올라간 것을 확인할 때까지 기다림 */
+const SCHED_KEY='settings\u0001schedules';
+async function flushSchedules(ms=30000){if(!cloudOn())return true;const end=Date.now()+ms;
+  while(Date.now()<end){if(SYNC.timer===-1)return false;if(SYNC.synced[SCHED_KEY]===JSON.stringify(S.schedules))return true;
+    if(!SYNC.busy)await pushNow();if(SYNC.synced[SCHED_KEY]===JSON.stringify(S.schedules))return true;await new Promise(r=>setTimeout(r,500))}
+  return false}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(SYNC.needRender&&!typing()){SYNC.needRender=false;render()}},400));
 window.addEventListener('online',()=>{if(cloudOn()){pushNow().then(checkRemote)}});
 const mById=id=>S.members.find(m=>m.id===id);
@@ -1277,6 +1285,26 @@ const noticeDue=()=>{const n=S&&!VIEWER&&upcoming(1)[0];return n&&n.t!=='flash'&
 function markNoticed(){if(NT.kind==='first'){lsSet('mbclub.noticed',NT.date);noticeDot()}}
 function noticeDot(){const t=$('#tabs [data-v=notice]');if(!t)return;const on=!!noticeDue();let d=$('.dot',t);
   if(on&&!d){d=document.createElement('span');d.className='dot';t.appendChild(d)}else if(!on)d?.remove();t.setAttribute('aria-label',on?'공지, 보낼 공지가 있어요':'공지')}
+function noticeOnline(){const n=savedNotice(NT.date);if(!n||n.k!==NT.kind||n.a!==NT.a||(NT.kind==='first'&&n.b!==NT.b))return false;
+  if(!cloudOn())return true;try{const o=JSON.parse(SYNC.synced[SCHED_KEY]||'{}')[NT.date.slice(0,4)]?.notices?.[NT.date];return!!o&&JSON.stringify(o)===JSON.stringify(n)}catch(e){return false}}
+let nSaving=false;
+const linkText=()=>`${NT.emo==='0'?'':'📢 '}${S.clubName} ${+NT.date.slice(5,7)}월 ${NT.kind==='first'?'모임 공지':NT.kind==='remind'?'참석표 마감 알림':'모임 당일 안내'}\n${noticeUrl(NT.date)}`;
+function renderLinkCard(){const c=$('#nLinkCard');if(!c)return;const on=noticeOnline(),old=!on&&!!savedNotice(NT.date);
+  c.innerHTML=`<h2>공지 링크</h2><p class="sub">${on?'저장됐어요. 이제 링크를 보내면 회원들이 바로 볼 수 있어요.':old?'고친 내용이 아직 저장되지 않았어요. 저장한 뒤 링크를 보내 주세요.':'먼저 저장하면 링크를 보낼 수 있어요. 링크를 누르면 공지, 참석표 복사, 길찾기가 나와요.'}</p>`
+    +(on?`<div class="n-acts"><button class="btn ${navigator.share?'ghost':''}" id="nCopyLink">${ic('copy')}링크 복사</button>${navigator.share?`<button class="btn kko" id="nShareLink">${ic('message-circle')}카톡으로 보내기</button>`:''}</div><button class="btn ghost block" id="nOpen" style="margin-top:8px">${ic('eye')}회원 화면 보기</button>`
+      :`<button class="btn block" id="nLink" ${nSaving?'disabled':''}>${nSaving?ic('clock')+'저장 중… 잠시만 기다려 주세요':ic('link')+'공지 저장하고 링크 만들기'}</button>`);
+  $('#nCopyLink')?.addEventListener('click',()=>copyText(linkText()));$('#nShareLink')?.addEventListener('click',()=>shareText(linkText()));
+  $('#nOpen')?.addEventListener('click',()=>{N_READ=NT.date;renderNotice();scrollTo(0,0)});
+  $('#nLink')?.addEventListener('click',saveNotice)}
+async function saveNotice(){if(nSaving)return;if(!canWrite()){if(!(await askPin('공지를 저장하려면 모임 비밀번호가 필요해요.')))return;setSync('ok')}
+  nSaving=true;renderLinkCard();const keep={date:NT.date,k:NT.kind,a:NT.a,b:NT.b};
+  const put=()=>{const y=keep.date.slice(0,4),sc=S.schedules[y];if(!sc)return;const old=addDays(todayStr(),-30),ns={...(sc.notices||{})};for(const d in ns)if(d<old)delete ns[d];
+    ns[keep.date]={k:keep.k,a:keep.a,b:keep.k==='first'?keep.b:ns[keep.date]?.b||'',at:todayStr()};sc.notices=ns;
+    if(isFinal(eventOn(keep.date)))sc.final={time:NT.mealTime,place:NT.mealPlace,addr:NT.mealAddr,map:NT.mealMap,gift:NT.gift};else sc.meal={time:NT.mealTime,place:NT.mealPlace};save()};
+  let ok=false;try{put();ok=await flushSchedules();if(ok&&!savedNotice(keep.date)){put();ok=await flushSchedules()}}finally{nSaving=false}
+  if(ok&&savedNotice(keep.date)){markNoticed();toast('공지를 저장했어요. 이제 링크를 보내세요',2600)}
+  else if(SYNC.timer!==-1)toast('아직 저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요',4000);
+  if(VIEW==='notice'&&!N_READ)renderLinkCard()}
 const noticeUrl=d=>appUrl()+'#notice-'+d;
 /* 모임마다 2주 전 오전 10시에 울리는 달력 알림 파일 */
 function noticeIcs(){const z=s=>s.replace(/-/g,''),q=s=>s.replace(/([,;\\])/g,'\\$1');
@@ -1310,11 +1338,10 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
       <div class="field"><label class="f" for="nDue">작성 마감일</label><input id="nDue" type="date" data-nf="due" value="${NT.due}" max="${e.d}"></div>
       ${e.t==='sub'?`<label class="row" style="gap:10px"><input type="checkbox" id="nPlace" ${NT.place?'checked':''}> 부모임 장소 추천 받기</label>`:''}</details></div>
   ${first?msg('nA','1. 인사와 안내','먼저 이 글을 보내세요. 눌러서 고칠 수 있어요.',NT.a)+msg('nB','2. 참석표','이어서 보내면 회원들이 복사해 000 자리에 이름을 적어요.',NT.b)+`<div class="card"><h2>한 번에 복사</h2><p class="sub">인사와 안내, 참석표를 글 하나로 붙여서 보내요.</p><button class="btn line block" id="nBoth">${ic('copy')}공지와 참석표 함께 복사</button></div>`:msg('nA',NT.kind==='remind'?'마감 알림':'당일 안내','눌러서 고칠 수 있어요.',NT.a)}
-  <div class="card"><h2>공지 링크</h2><p class="sub">링크를 누르면 위 공지가 바로 열려요. 참석표 복사와 길찾기 버튼도 함께 나와요.</p>
-    <button class="btn block" id="nLink">${ic('link')}공지 저장하고 링크 복사</button>${sv?`<button class="btn ghost block" id="nOpen" style="margin-top:8px">${ic('eye')}회원 화면 보기</button>`:''}</div>
+  <div class="card" id="nLinkCard" aria-live="polite"></div>
   <div class="card"><h2>공지 보낼 날 알림</h2><p class="sub">모임 2주 전 오전 10시에 휴대폰 달력이 알려 줘요. 일정이 바뀌면 다시 넣어 주세요.</p><button class="btn line block" id="nIcs">${ic('calendar-days')}휴대폰 달력에 넣기</button></div>`;
   const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
-  $$('.n-ta',el).forEach(t=>{grow(t);t.oninput=()=>{NT[t.id==='nA'?'a':'b']=t.value;NT.dirty=true;grow(t)}});
+  $$('.n-ta',el).forEach(t=>{grow(t);t.oninput=()=>{NT[t.id==='nA'?'a':'b']=t.value;NT.dirty=true;grow(t);if(!nSaving)renderLinkCard()}});
   const remake=async f=>{if(NT.dirty&&!(await ask('직접 고치거나 저장한 글이 새 글로 바뀌어요. 바꿀까요?','새로 만들기'))){renderNotice();return}f();NT.dirty=false;[NT.a,NT.b]=noticeTexts();const y=scrollY;renderNotice();scrollTo(0,y)};
   $$('[data-n]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.n,v=b.dataset.nv;if(k==='date'){if(v===NT.date)return;const go2=()=>{setNoticeDate(v);renderNotice()};NT.dirty&&!savedNotice(NT.date)?ask('직접 고친 글이 사라져요. 다른 모임으로 바꿀까요?','바꾸기').then(o=>o&&go2()):go2();return}
     remake(()=>{if(k==='seed')NT.seed=(NT.seed+1)%greetList(NT.date).length;else NT[k]=v})});
@@ -1329,11 +1356,7 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
   $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{copyText($('#'+b.dataset.ncopy).value);if(b.dataset.ncopy==='nA')markNoticed()});
   $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{shareText($('#'+b.dataset.nshare).value);if(b.dataset.nshare==='nA')markNoticed()});
   $('#nBoth')?.addEventListener('click',()=>{copyText(NT.a.trim()+'\n\n'+NT.b.trim());markNoticed()});
-  $('#nLink').onclick=async()=>{if(!canWrite()){if(!(await askPin('공지를 저장하려면 모임 비밀번호가 필요해요.')))return;setSync('ok')}
-    const sc=S.schedules[NT.date.slice(0,4)],old=addDays(todayStr(),-30),ns={...(sc.notices||{})};for(const d in ns)if(d<old)delete ns[d];
-    ns[NT.date]={k:NT.kind,a:NT.a,b:NT.kind==='first'?NT.b:ns[NT.date]?.b||'',at:todayStr()};sc.notices=ns;if(isFinal(eventOn(NT.date)))sc.final={time:NT.mealTime,place:NT.mealPlace,addr:NT.mealAddr,map:NT.mealMap,gift:NT.gift};else sc.meal={time:NT.mealTime,place:NT.mealPlace};save();markNoticed();
-    copyText(`${NT.emo==='0'?'':'📢 '}${S.clubName} ${+NT.date.slice(5,7)}월 ${NT.kind==='first'?'모임 공지':NT.kind==='remind'?'참석표 마감 알림':'모임 당일 안내'}\n${noticeUrl(NT.date)}`);const y=scrollY;renderNotice();scrollTo(0,y)};
-  $('#nOpen')?.addEventListener('click',()=>{N_READ=NT.date;renderNotice();scrollTo(0,0)});
+  renderLinkCard();
   $('#nIcs').onclick=()=>{const c=noticeIcs();if(!c.n){toast('앞으로 보낼 공지가 없어요');return}saveBlob(new Blob([c.text],{type:'text/calendar;charset=utf-8'}),'MB당스클럽_공지알림.ics').then(ok=>ok&&toast(`알림 ${c.n}개를 만들었어요. 받은 파일을 열어 달력에 추가해 주세요.`,3500))}}
 /* 글 안의 ━ 줄로 감싼 부분은 문구판으로 보여 줌 */
 const linkify=x=>esc(x).replace(/https?:\/\/[^\s<&]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
@@ -1341,8 +1364,9 @@ function noticeBody(x){const m=x.match(/\n*━{4,}\n([\s\S]*?)\n━{4,}\n*/);if(
   return linkify(x.slice(0,m.index))+mottoHTML(m[1].replace(/🙏 ?|✨ ?/gu,''))+linkify(x.slice(m.index+m[0].length))}
 /* 회원이 링크로 여는 공지 화면 */
 function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
-  const wait=cloudOn()&&SYNC.rev<0&&SYNC.state!=='offline';if(!n&&wait)setTimeout(()=>{if(N_READ===d&&VIEW==='notice')renderNotice()},700);
-  if(!n){el.innerHTML=`<div class="card"><h2>${wait?'공지를 불러오고 있어요…':'공지를 찾을 수 없어요'}</h2><p class="sub">${wait?'잠시만 기다려 주세요.':'지난 공지이거나 아직 저장되지 않았어요. 단톡방의 글을 확인해 주세요.'}</p>${wait?'':'<button class="btn block" data-goto="cal">모임 일정 보기</button>'}</div>`;return}
+  const wait=cloudOn()&&!SYNC.fresh&&SYNC.state!=='offline';if(!n&&wait)setTimeout(()=>{if(N_READ===d&&VIEW==='notice')renderNotice()},700);
+  if(!n){el.innerHTML=`<div class="card"><h2>${wait?'공지를 불러오고 있어요…':'공지를 찾을 수 없어요'}</h2><p class="sub">${wait?'잠시만 기다려 주세요.':'공지가 아직 저장소에 올라오지 않았거나 지난 공지예요. 잠시 후 다시 불러오거나, 보낸 분께 공지 탭에서 저장됐는지 확인해 달라고 해 주세요.'}</p>${wait?'':'<button class="btn block" id="nRetry">다시 불러오기</button>'}</div>`;
+    $('#nRetry')?.addEventListener('click',async()=>{SYNC.fresh=false;SYNC.state='loading';renderNotice();await pullNow();if(!SYNC.fresh)SYNC.fresh=true;if(N_READ)renderNotice()});return}
   const q=S.venue&&(S.venue.search||S.venue.name),mp=q?mapQ(q):null,dd=daysTo(d);
   el.innerHTML=`<div class="card hero"><div class="small">${+d.slice(5,7)}월 모임 공지</div><div class="row between" style="align-items:flex-end;gap:12px"><div class="b n-when">${nDay(d)}${e?' '+esc(meetName(e)):''}</div><div class="score n-dd">${dd>0?'D-'+dd:dd===0?'오늘':'지남'}</div></div></div>
   <article class="card n-read">${noticeBody(n.a)}</article>
@@ -2296,7 +2320,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-43 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-44 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

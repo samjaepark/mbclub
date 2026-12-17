@@ -650,6 +650,7 @@ header.top .icon-btn{width:36px}header.top .ic{width:19px;height:19px}
 .box .ft{font-size:calc(22.5px*var(--fs));line-height:1.35}.box .ft span{font-size:calc(20px*var(--fs))}
 /* 점수 규칙 이름 칸: 첫 글자와 끝 글자 줄 맞춤 */
 .rl{grid-template-columns:calc(84px*var(--fs)) 1fr;column-gap:14px}.rl>.even{display:flex;min-width:0;width:100%;white-space:nowrap}
+.n2::before{content:"가";visibility:hidden}
 </style>
 </head>
 <body>
@@ -694,6 +695,8 @@ header.top .icon-btn{width:36px}header.top .ic{width:19px;height:19px}
 'use strict';
 /* ============ 유틸 ============ */
 const $=(s,r=document)=>r.querySelector(s);
+/* 두 글자 이름(엄준)은 가운데에 보이지 않는 글자 한 칸을 둬서 세 글자 이름과 폭을 맞춤 */
+const en=n=>{n=String(n??'');return/^[가-힣]{2}$/.test(n)?`${n[0]}<span class="n2" aria-hidden="true"></span>${n[1]}`:esc(n)};
 const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 /* 동그란 색 아이콘 + 아래 글씨 버튼. k: copy·kko·naver·kakao·edit·del·link, at: 나머지 속성(href면 링크) */
 const IB={copy:['copy',''],link:['link',''],kko:['message-circle','kko'],naver:['','naver'],kakao:['map-pin','kakao'],edit:['pencil','edit'],del:['trash-2','del']};
@@ -1545,7 +1548,7 @@ function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class=
     <button class="btn kko block lg" id="nrSend">${ic('message-circle')}확인 및 내용전달</button></div>`}
 function attPicker(d,k){const t=ATT.find(x=>x[0]===k)[1],L=activeMembers().slice().sort((a,b)=>a.name.localeCompare(b.name,'ko')),was=new Set(attIds(d,k)),now=new Set(was);
   const other=m=>{const a=attOf(m,d);return!a?'':k==='n'?(a.m||a.g?'참석':''):a.n?'불참':a[k==='m'?'g':'m']?(k==='m'?'게임 참석':'식사 참석'):''};
-  const cell=m=>{const on=now.has(m.id);return`<button class="mem ${on?'on':''}" data-pk="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${esc(m.name)}</span><span class="d">${other(m)}</span></button>`};
+  const cell=m=>{const on=now.has(m.id);return`<button class="mem ${on?'on':''}" data-pk="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${en(m.name)}</span><span class="d">${other(m)}</span></button>`};
   const cp=k==='g'?['m','식사 참석자 그대로 넣기']:k==='m'?['g','게임 참석자 그대로 넣기']:null,cps=cp?attIds(d,cp[0]):[];
   modal(t,`<p class="sub" style="margin-top:0">${k==='n'?'못 오는 분을 눌러 주세요. 식사와 게임 명단에서는 자동으로 빠져요.':'오는 분을 눌러 주세요. 다시 누르면 빠져요.'}</p>${cps.length?`<button class="btn line block" id="pkCopy" style="margin-bottom:12px">${cp[1]} (${cps.length}명)</button>`:''}<div class="grid3" id="pkGrid">${L.map(cell).join('')}</div>`,
     {onOpen:ov=>{const g=$('#pkGrid',ov),draw=()=>{const id=document.activeElement?.dataset?.pk;g.innerHTML=L.map(cell).join('');if(id)$(`[data-pk="${CSS.escape(id)}"]`,g)?.focus({preventScroll:true})};
@@ -1604,7 +1607,7 @@ function renderRank(){
     if(g.length===1)return`<button class="pod p${n}" data-id="${esc(g[0].id)}">${md}<span class="nm" aria-label="${esc(g[0].name)}">${esc(gap(g[0].name))}</span><span class="mt">출석 ${g[0].attend} · 승 ${g[0].wins}</span>${sc}</button>`;
     return`<div class="pod p${n}">${md}${g.map(r=>`<button class="many nm" data-id="${esc(r.id)}" aria-label="${esc(r.name)}">${esc(gap(r.name))}</button>`).join('')}${sc}</div>`};
   h+=`<div class="podium">${pod(2)}${pod(1)}${pod(3)}</div></section>`;
-  const rowH=r=>`<button class="rrow" data-id="${esc(r.id)}"><span class="rnum">${r.rank||'–'}</span><span class="grow"><span class="nm">${esc(r.name)}</span><span class="mt">${meta(r)}</span></span><span class="rtot">${r.total}<span class="unit">점</span></span></button>`;
+  const rowH=r=>`<button class="rrow" data-id="${esc(r.id)}"><span class="rnum">${r.rank||'–'}</span><span class="grow"><span class="nm">${en(r.name)}</span><span class="mt">${meta(r)}</span></span><span class="rtot">${r.total}<span class="unit">점</span></span></button>`;
   const rest=ranked.filter(r=>r.rank>3);if(rest.length)h+=`<div class="rlist">${rest.map(rowH).join('')}</div>`;
   const exA=ex.filter(r=>r.assoc||mById(r.id)?.kind==='준'),exN=ex.filter(r=>!exA.includes(r));
   if(exN.length)h+=`<p class="note">순위 제외: 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${exN.map(rowH).join('')}</div>`;
@@ -1881,7 +1884,7 @@ function renderToday(){
   else{h+=`<div class="row between" style="margin:-8px 0 2px"><div class="row" style="gap:4px;margin-left:-6px"><button class="txtb" id="allOn">전체 참석</button><button class="txtb" id="allOff">선택 해제</button></div>
     <span class="b" style="color:var(--felt);font-size:calc(17px*var(--fs))">${n}<span class="small muted"> / ${act.length}명</span></span></div>
     ${started?'<p class="small muted" style="margin:-4px 0 10px">늦게 온 회원을 추가하면 다음 경기부터 들어가요. 이미 경기한 사람은 여기서 뺄 수 없어요.</p>':''}
-    ${act.length?`<div class="grid3">${act.slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko')).map(m=>{const on=D.attendees.includes(m.id);return`<button class="mem ${on?'on':''}" data-att="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${esc(m.name)}</span><span class="d">${esc(m.dama)}${m.kind==='준'?' <span class="jun">준회원</span>':''}</span></button>`}).join('')}</div>`:'<div class="empty">설정에서 회원을 먼저 등록해 주세요.</div>'}
+    ${act.length?`<div class="grid3">${act.slice().sort((a,b)=>b.dama-a.dama||a.name.localeCompare(b.name,'ko')).map(m=>{const on=D.attendees.includes(m.id);return`<button class="mem ${on?'on':''}" data-att="${esc(m.id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${en(m.name)}</span><span class="d">${esc(m.dama)}${m.kind==='준'?' <span class="jun">준회원</span>':''}</span></button>`}).join('')}</div>`:'<div class="empty">설정에서 회원을 먼저 등록해 주세요.</div>'}
     ${started?`<div class="row" style="gap:8px;margin-top:14px"><button class="btn ghost grow" id="btnSplit">1경기 처음부터 다시 짜기</button><button class="btn grow" id="btnAttDone">참석자 수정 완료</button></div></div>`:
     `${D.pending1?'':`<div class="cta"><button class="btn block" id="btnToSplit" ${n>=2?'':'disabled'}>${n>=2?`${n}명 참석, 다음으로`:n?'한 명 더 눌러 주세요':'참석한 회원을 눌러 주세요'}</button></div>`}<div id="splitBox"></div>${n>=2?`<label class="f" style="margin-top:8px">1경기 테이블 구성 (${n}명)</label><div class="row wrap" style="gap:6px">${comps.length?comps.map((c,i)=>`<button class="chip ${i===D.comp?'on':''}" data-comp="${i}">${compLabel(c)}</button>`).join(''):'<span class="small muted">이 인원으로는 테이블을 만들 수 없어요</span>'}</div>`:''}
     <hr class="sep"><label class="f">편성 스타일</label><div class="row wrap" style="gap:6px">${Object.entries(STYLES).map(([k,v])=>`<button class="chip ${curStyle()===k?'on':''}" data-style="${k}" aria-pressed="${curStyle()===k}">${v.name}${k==='mix'?' <span class="pill gold" style="padding:0 6px">추천</span>':''}</button>`).join('')}</div>
@@ -1911,7 +1914,7 @@ function renderToday(){
     h+=`<div class="card" id="nextPanel"><h2>${k}경기 대진표 만들기${k>S.rules.gamesPerDay?' <span class="pill gray">친선</span>':''}</h2>
       ${nextOpen||D.nextOut.length?`<p class="sub"><b>빠지는 사람만 눌러서 제외</b>하세요. 제외된 사람은 이 경기를 '안 뛴 판'(${noGameNow(D)}점)으로 받아요.</p>
       <div class="row between" style="margin-bottom:8px"><span class="b" style="color:var(--felt)">참가 ${np.length}명${D.nextOut.length?` <span class="small" style="color:var(--red)">· 제외 ${D.nextOut.length}명</span>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="btnNextAll">모두 참가</button><button class="btn ghost sm" id="btnNextNone">전원 선택해제</button></span></div>
-      <div class="grid3">${D.attendees.map(id=>{const on=!D.nextOut.includes(id);return`<button class="mem ${on?'on':''}" data-next="${esc(id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${esc(mName(id))}</span><span class="d">${on?mDama(id):'빠짐'}</span></button>`}).join('')}</div>`:`<div class="row between who"><span><b>참가 ${np.length}명</b><span class="mt">${k-1}경기 인원 그대로</span></span><button class="btn ghost sm" id="btnNextOpen">빠지는 사람 고르기</button></div>`}
+      <div class="grid3">${D.attendees.map(id=>{const on=!D.nextOut.includes(id);return`<button class="mem ${on?'on':''}" data-next="${esc(id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${en(mName(id))}</span><span class="d">${on?mDama(id):'빠짐'}</span></button>`}).join('')}</div>`:`<div class="row between who"><span><b>참가 ${np.length}명</b><span class="mt">${k-1}경기 인원 그대로</span></span><button class="btn ghost sm" id="btnNextOpen">빠지는 사람 고르기</button></div>`}
       <label class="f" style="margin-top:14px">편성 방식 고르기</label>
       <div class="optgrid">${Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key];const sel=pv.sel===key;
         return`<button aria-pressed="${sel}" class="opt ${sel?'on':''} ${x.tables?'':'off'} ${pv.rec===key?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}">${pv.rec===key?'<span class="recb">추천</span>':''}<span class="on2">${esc(m.short||m.name)}</span></button>`}).join('')}</div>
@@ -1924,7 +1927,7 @@ function renderToday(){
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
     const allDone=D.rounds.slice(0,S.rules.gamesPerDay).every(r=>r.tables.every(t=>tableDone(t)||!valid(t)));
     h+=`<div class="card" id="scoreCard"><h2>오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${noGameNow(D)}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
-      <table class="t"><tr><th>등수</th><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map((x,i)=>`<tr><td>${rankBadge(denseRanks(list.map(y=>y.p))[i])}</td><td class="b">${esc(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
+      <table class="t"><tr><th>등수</th><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map((x,i)=>`<tr><td>${rankBadge(denseRanks(list.map(y=>y.p))[i])}</td><td class="b">${en(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
       ${allDone?'':`<p class="small" style="color:#8a5300;margin:10px 0 0">결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${noGameNow(D)}점)으로 계산돼요.</p>`}
       <button class="btn kko block" id="btnShareToday" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"/></svg>오늘 결과 카톡 공유</button>
       <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
@@ -1989,8 +1992,8 @@ function tableHTML(t,ti,ri,ro,pv){
   const selT=swapRound===ri&&swapSel?D_tableOf(ri,swapSel):-1;
   const sug=id=>swapRound===ri&&swapSel&&id!==swapSel&&selT!==ti&&Math.abs(mDama(id)-mDama(swapSel))<=Math.max(10,Math.round(num(S.rules.mixTol,100)/2))?' sug':'';
   const pvb=(id,inner)=>`<button class="pl ${PV_SEL===id?'sel':''}" data-pv="${pv}" data-pid="${esc(id)}">${inner}</button>`;
-  const pl=id=>ro?(pv?pvb(id,`<span class="nm">${esc(mName(id))}</span><span class="dm">${mDama(id)}</span>`):`<div class="pl"><span class="nm">${esc(mName(id))}</span><span class="dm">${mDama(id)}</span></div>`)
-    :`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}"><span class="nm">${esc(mName(id))}</span><span class="dm">${mDama(id)}</span></button>`;
+  const pl=id=>ro?(pv?pvb(id,`<span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span>`):`<div class="pl"><span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span></div>`)
+    :`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}"><span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span></button>`;
   if(t.type==='team'){const sa=t.A.reduce((s,id)=>s+mDama(id),0),sb=t.B.reduce((s,id)=>s+mDama(id),0),diff=Math.abs(sa-sb);
     return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.A.length===1?'1:1 대결':'2:2 겐페이'}</span>${!ro&&finishRank(ri,ti)?`<span class="pill gray" title="결과 입력 순서">${finishRank(ri,ti)}번째</span>`:''}</span>
       <span class="row" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${t.A.length===1?'':mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
@@ -1998,7 +2001,7 @@ function tableHTML(t,ti,ri,ro,pv){
   const order=ro?[]:(t.order||[]);
   return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length}인 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
     <span class="row" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
-    <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${esc(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
+    <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${en(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
       return ro?(pv?pvb(id,inner):`<div class="pl">${inner}</div>`):`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}" data-rank="${ri}:${ti}">${inner}</button>`}).join('')}</div></div>`}
 /* 팀 다마 합 차이 허용 범위 고르기 (설정의 mixTol 과 같은 값) */
 function tolOptHTML(sel){const v=num(S.rules.mixTol,100),mix=curStyle()==='mix';
@@ -2126,7 +2129,7 @@ function renderHistory(){
   if(VIEWER){const sm=VIEWER;if(!sm.dates.length){el.innerHTML='<div class="card empty">기록이 없어요</div>';return}
     el.innerHTML=sm.dates.map((d,i)=>({d,i})).reverse().map(({d,i})=>{const list=sm.rows.map(r=>({r,x:r.per[i]})).filter(o=>o.x&&(o.x.a||o.x.p>0)).sort((a,b)=>b.x.p-a.x.p||b.x.a-a.x.a);
       return`<div class="card"><div class="row between"><h2>${(sm.labels||[])[i]||i+1}라운드 · ${fmtDate(d)}</h2><span class="pill">참석 ${list.filter(o=>o.x.a).length}명</span></div>
-      <table class="t" style="margin-top:8px"><tr><th>등수</th><th>회원</th><th class="num">주</th><th class="num">부</th><th class="num">반영</th></tr>${list.map((o,i)=>`<tr><td>${rankBadge(denseRanks(list.map(x=>x.x.p))[i])}</td><td class="b">${esc(o.r.name)}${o.x.a?'':` <span class="pill ${o.x.pre?'blue':'gray'}">${o.x.pre?'합류 전':'불참'}</span>`}</td><td class="num">${o.x.m??'-'}</td><td class="num">${o.x.s??'-'}</td><td class="num b">${fmtP(o.x.p)}</td></tr>`).join('')}</table></div>`}).join('');return}
+      <table class="t" style="margin-top:8px"><tr><th>등수</th><th>회원</th><th class="num">주</th><th class="num">부</th><th class="num">반영</th></tr>${list.map((o,i)=>`<tr><td>${rankBadge(denseRanks(list.map(x=>x.x.p))[i])}</td><td class="b">${en(o.r.name)}${o.x.a?'':` <span class="pill ${o.x.pre?'blue':'gray'}">${o.x.pre?'합류 전':'불참'}</span>`}</td><td class="num">${o.x.m??'-'}</td><td class="num">${o.x.s??'-'}</td><td class="num b">${fmtP(o.x.p)}</td></tr>`).join('')}</table></div>`}).join('');return}
   const seasons=allSeasons();if(!histYear||!seasons.includes(histYear))histYear=String(S.season);setTitle();
   const ym=sortedMeetings().filter(m=>yOf(m.date)===histYear),yo=ym.filter(m=>meetMeta(m).kind!=='flash').map(m=>m.attendees.length);
   const tabs0=`<div class="hist-h"><h2>${histYear}년 모임 기록</h2><div class="three"><span><b>${ym.length}회</b>모임</span><span><b>${yo.length?fmtP(mean(yo)):0}명</b>평균 참석</span><span><b>${Math.max(0,...yo)}명</b>최다 참석</span></div></div><div class="seg views" role="group" aria-label="기록 보기">${[['list','모임별'],['season','시즌 통계'],['member','회원별']].map(([k,l])=>`<button class="${histView===k?'on':''}" data-hv="${k}" aria-pressed="${histView===k}">${l}</button>`).join('')}</div>`;
@@ -2168,7 +2171,7 @@ function seasonStatsHTML(seasons){
         <div><b>${nMain+nSub}</b><span>정기모임</span></div>
         <div><b>${official.length?(att/official.length).toFixed(1):'-'}</b><span>평균 참석</span></div>
         <div><b>${nFlash}</b><span>번개</span></div></div>
-      ${ranked.length?`<div style="margin-top:12px">${ranked.filter(r=>r.rank<=3).map(r=>`<div class="row between" style="padding:5px 0;border-top:1px solid #f0f3f1"><span>${cup(r.rank,'mc')} <b>${esc(r.name)}</b></span><span class="b" style="color:var(--felt)">${r.total}점</span></div>`).join('')}</div>`:'<p class="small muted">아직 점수 기록이 없어요</p>'}
+      ${ranked.length?`<div style="margin-top:12px">${ranked.filter(r=>r.rank<=3).map(r=>`<div class="row between" style="padding:5px 0;border-top:1px solid #f0f3f1"><span>${cup(r.rank,'mc')} <b>${en(r.name)}</b></span><span class="b" style="color:var(--felt)">${r.total}점</span></div>`).join('')}</div>`:'<p class="small muted">아직 점수 기록이 없어요</p>'}
       <table class="t" style="margin-top:8px"><tr><th>최다 출석</th><td>${esc(maxBy('attend'))}</td></tr><tr><th>최다 1등/승</th><td>${esc(maxBy('wins'))}</td></tr><tr><th>참여 회원</th><td>${rows.filter(r=>r.attend).length}명 · 총 참석 ${att}명</td></tr></table>
       <button class="btn line sm block" data-goseason="${y}" style="margin-top:10px">${y} 시즌 전체 순위 보기</button></div>`}).join('')}
 function bindSeasonStats(el){
@@ -2181,7 +2184,7 @@ function memberHistHTML(seasons){
     return`<td class="num"><b>${r.total}</b><br><span class="small muted">${r.rank?r.rank+'위':'제외'} · 출${r.attend}</span></td>`};
   return`<div class="card"><h2>회원별 시즌 기록</h2><p class="sub">점수 · 순위 · 출석 횟수 / 이름을 누르면 시즌별 상세</p>
     <div class="scroll"><table class="t"><tr><th>회원</th>${seasons.map(y=>`<th class="num">${y}</th>`).join('')}</tr>
-    ${ids.map(id=>{const m=mById(id);return`<tr><td><button class="b" data-mh="${esc(id)}" style="text-align:left;color:var(--felt)">${esc(m.name)}</button>${m.kind==='준'?' <span class="pill blue">준</span>':''}${m.removed?' <span class="small muted">탈퇴</span>':''}<br><span class="small muted">${m.dama}${m.since?' · '+m.since+' 가입':''}</span></td>${seasons.map(y=>cell(y,id)).join('')}</tr>`}).join('')}</table></div></div>`}
+    ${ids.map(id=>{const m=mById(id);return`<tr><td><button class="b" data-mh="${esc(id)}" style="text-align:left;color:var(--felt)">${en(m.name)}</button>${m.kind==='준'?' <span class="pill blue">준</span>':''}${m.removed?' <span class="small muted">탈퇴</span>':''}<br><span class="small muted">${m.dama}${m.since?' · '+m.since+' 가입':''}</span></td>${seasons.map(y=>cell(y,id)).join('')}</tr>`}).join('')}</table></div></div>`}
 function memberSeasonsModal(id,seasons){const m=mById(id);if(!m)return;
   const blocks=seasons.slice().reverse().map(y=>{const sm=buildSummary(y);const r=sm.rows.find(x=>x.id===id);if(!r||!r.per.some(x=>x))return'';
     return`<div class="card" style="margin:0 0 10px;padding:12px"><div class="row between"><b>${y} 시즌</b><span class="pill ${r.rank&&r.rank<=3?'gold':''}">${r.rank?r.rank+'위':'순위 제외'}</span></div>
@@ -2193,9 +2196,9 @@ function memberSeasonsModal(id,seasons){const m=mById(id);if(!m)return;
 function denseRanks(vals){let k=0,prev=null;return vals.map(v=>{if(prev===null||v!==prev)k++;prev=v;return k})}
 const rankBadge=n=>`<span class="rnum" style="width:auto">${n}</span>`;
 function gameLineHTML(t,m){
-  if(t.type==='team'){const side=k=>`<span class="side ${t.win===k?'won':''}"><span class="fit">${t[k].map(id=>`<span class="p">${esc(mName(id))}<i class="dm">${damaAt(m,id)}</i></span>`).join('')}${t.win===k?'<b class="w">승</b>':''}</span></span>`;
+  if(t.type==='team'){const side=k=>`<span class="side ${t.win===k?'won':''}"><span class="fit">${t[k].map(id=>`<span class="p">${en(mName(id))}<i class="dm">${damaAt(m,id)}</i></span>`).join('')}${t.win===k?'<b class="w">승</b>':''}</span></span>`;
     return`<div class="line2">${side('A')}<span class="v">vs</span>${side('B')}</div>`}
-  const o=t.order||[];return`<div class="solo">${(o.length?o:t.players).map((id,i)=>`<span class="p">${o.length?`<i class="rk-n ${i?'':'r1'}">${i+1}</i>`:''}${esc(mName(id))}</span>`).join('')}</div>`}
+  const o=t.order||[];return`<div class="solo">${(o.length?o:t.players).map((id,i)=>`<span class="p">${o.length?`<i class="rk-n ${i?'':'r1'}">${i+1}</i>`:''}${en(mName(id))}</span>`).join('')}</div>`}
 /* 2:2 대진이 한 줄에 들어가는 가장 큰 글씨를 찾아 기록 탭 전체(개인전 포함)에 똑같이 적용 */
 function fitGames(){const el=$('#v-history');if(!el||VIEW!=='rank'||!S||VIEWER)return;
   const lines=S.meetings.flatMap(m=>(m.rounds||[]).flatMap(r=>r.tables.filter(t=>t.type==='team').map(t=>gameLineHTML(t,m))));
@@ -2212,7 +2215,7 @@ function meetingDetailHTML(m,pts){
   // 참석자 + 불참 점수를 받은 회원(불참·합류 전)까지 함께
   const isSub=meetMeta(m).kind!=='main';   // 부모임·번개는 불참 점수를 따로 보여주지 않음 (주모임에 반영)
   const list=Object.entries(pts).filter(([,v])=>v.att||(!isSub&&v.p>0)).sort((a,b)=>(b[1].p??-1)-(a[1].p??-1)||b[1].w-a[1].w||(b[1].att?1:0)-(a[1].att?1:0));const rk=denseRanks(list.map(([,v])=>v.p??-1));
-  h+=`<table class="t" style="margin-top:10px"><tr><th>등수</th><th>회원</th><th class="num">1등/승</th><th class="num">점수</th></tr>${list.map(([id,v],i)=>`<tr${v.att?'':' style="color:var(--ink3)"'}><td>${v.p==null?'<span class="muted">-</span>':rankBadge(rk[i])}</td><td class="b">${esc(mName(id))}${v.att?'':` <span class="pill ${v.pre?'blue':'gray'}">${v.pre?'합류 전':'불참'}</span>`}</td><td class="num">${!v.att||v.unknown?'-':m.points&&m.wins&&!(id in m.wins)?'<span class="muted" title="원본에 승수 정보 없음">?</span>':v.w}</td><td class="num b">${v.p==null?'<span class="muted" title="원본 기록에 없음">미상</span>':fmtP(v.p)}</td></tr>`).join('')}</table>`;
+  h+=`<table class="t" style="margin-top:10px"><tr><th>등수</th><th>회원</th><th class="num">1등/승</th><th class="num">점수</th></tr>${list.map(([id,v],i)=>`<tr${v.att?'':' style="color:var(--ink3)"'}><td>${v.p==null?'<span class="muted">-</span>':rankBadge(rk[i])}</td><td class="b">${en(mName(id))}${v.att?'':` <span class="pill ${v.pre?'blue':'gray'}">${v.pre?'합류 전':'불참'}</span>`}</td><td class="num">${!v.att||v.unknown?'-':m.points&&m.wins&&!(id in m.wins)?'<span class="muted" title="원본에 승수 정보 없음">?</span>':v.w}</td><td class="num b">${v.p==null?'<span class="muted" title="원본 기록에 없음">미상</span>':fmtP(v.p)}</td></tr>`).join('')}</table>`;
   return h}
 
 /* ============ 4. 회칙 ============ */
@@ -2533,7 +2536,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-50 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-51 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

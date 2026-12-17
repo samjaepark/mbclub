@@ -424,7 +424,7 @@ const DEFAULT_RULES_V2=`제1조 (명칭) 본 모임은 MB당스클럽이라 한�
 제7조 (특별 미션) 12월 정기모임은 모든 게임 점수를 2배로 적용한다.
 제8조 (순위) 승점 합계로 순위를 정하며, 동점일 경우 출석 횟수, 1등 횟수 순으로 정한다.`;
 const DEFAULT_RULES=`제1조 (명칭) 본 모임은 MB당스클럽이라 한다.
-제2조 (모임 일정) 정기모임은 연 11회 6라운드로 하며, 매월 3째주 화요일 19:10~22:40에 연다. (2~12월 중 주모임은 짝수 달, 부모임은 홀수 달)
+제2조 (모임 일정) 정기모임은 연 11회 6라운드로 하며, 매월 3째주 화요일 19:10~22:40에 연다. 주모임은 2·5·6·8·11·12월, 부모임은 3·4·7·9·10월이다. (4·10월은 MB학교 기간이므로 5·11월을 주모임으로 한다)
   · 각 라운드의 두 번 모임(주모임·부모임) 중 높은 승점(순위)을 적용한다.
   · 주모임은 필참 모임으로 하며, 부모임은 4인 이상 모일 경우 승점을 반영한다.
   · 7월은 MB당스 수련회로 물놀이·점심식사·당구 게임 등을 진행할 수 있으나, 여건상 부모임으로 진행한다.
@@ -439,7 +439,7 @@ const DEFAULT_RULES=`제1조 (명칭) 본 모임은 MB당스클럽이라 한다.
 제7조 (특별 미션) 12월 주모임은 모든 게임 점수를 2배로 적용한다.
 제8조 (순위) 승점 합계로 순위를 정하며, 동점일 경우 출석 횟수, 1등 횟수 순으로 정한다.`;
 const SCHED_2026={time:'19:10 ~ 22:40',rounds:[
-  {main:'2026-02-24',sub:'2026-03-17'},{main:'2026-04-21',sub:'2026-05-19'},{main:'2026-06-16',sub:'2026-07-21'},
+  {main:'2026-02-24',sub:'2026-03-17'},{main:'2026-05-26',sub:'2026-04-21'},{main:'2026-06-16',sub:'2026-07-21'},
   {main:'2026-08-18',sub:'2026-09-15'},{main:'2026-11-17',sub:'2026-10-20'},{main:'2026-12-15',sub:''}],flash:[],
   note:'4, 10월은 MB학교 기간이므로 5, 11월이 주모임\n7월은 MB당스 수련회로 물놀이 & 점심식사 & 당구 게임 등을 진행할 수 있으나, 여건상 부모임으로 진행'};
 const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 동대문구 답십리동 492-1 5층',near:'지하철 5호선 답십리역 인근',search:'답십리 123당구클럽',
@@ -552,6 +552,7 @@ function tableResult(t,R){ // 성립 + 결과 입력된 테이블만: id -> {p,w
   if(t.type==='team'){const W=t.win==='A'?t.A:t.B,L=t.win==='A'?t.B:t.A;
     W.forEach(id=>out[id]={p:num(R.win),w:1,label:'승'});L.forEach(id=>out[id]={p:num(R.lose),w:0,label:'패'});return out}
   t.order.forEach((id,i)=>out[id]={p:num(R.ranks[i],R.ranks[R.ranks.length-1]),w:i===0?1:0,label:(i+1)+'등'});return out}
+const noGameNow=D=>num(S.rules.noGame)*(isDouble(D)?num(S.rules.doubleMult,2):1);   // 2배 달에는 안 뛴 판도 2배
 function meetingNo(mt){const ms=sortedMeetings();const i=ms.findIndex(m=>m.id===mt.id);return i>=0?i+1:ms.filter(m=>m.date<=mt.date).length+1}
 function meetingPoints(mt,R=S.rules,no){
   no=no||meetingNo(mt);const mult=isDouble(mt,R)?num(R.doubleMult,2):1;const slots=Math.max(1,num(R.gamesPerDay,2));
@@ -563,13 +564,13 @@ function meetingPoints(mt,R=S.rules,no){
     if(rd)rd.tables.forEach(t=>Object.assign(played,tableResult(t,R)));
     mt.attendees.forEach(id=>{const x=res[id];const pl=played[id];
       if(pl){const p=pl.p*mult;x.p+=p;x.w+=pl.w;x.g+=1;x.detail.push({r:s+1,p,rank:pl.label})}
-      else{x.p+=num(R.noGame);x.detail.push({r:s+1,p:num(R.noGame),rank:'안 뜀'})}})}
+      else{const p=num(R.noGame)*mult;x.p+=p;x.detail.push({r:s+1,p,rank:'안 뜀'})}})}
   const attP=mt.attendees.map(id=>res[id].p).filter(v=>v!=null);const avg=attP.length?fmtP(mean(attP)):0;
   const sy=yOf(mt.date);
   S.members.forEach(m=>{if(res[m.id])return;if(m.removed&&m.removedAt&&m.removedAt<=mt.date)return;if(!memberIn(m,sy))return;
     if(m.kind==='준'&&!R.assocAbsent)return;   // 준회원은 참석한 날만 점수
     if(joinOf(m,sy)>no){res[m.id]={p:R.preJoinMode==='avg'?avg:num(R.preJoinPts),w:0,g:0,att:false,pre:true,detail:[]};return}
-    res[m.id]={p:num(R.absentPerGame)*slots,w:0,g:0,att:false,detail:[]}});
+    res[m.id]={p:num(R.absentPerGame)*slots*mult,w:0,g:0,att:false,detail:[]}});
   return res}
 const sortedMeetings=()=>S.meetings.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
 const yOf=d=>String(d||'').slice(0,4);
@@ -962,6 +963,8 @@ function renderRank(){
   const exA=ex.filter(r=>r.assoc||mById(r.id)?.kind==='준'),exN=ex.filter(r=>!exA.includes(r));
   if(exN.length)h+=`<p class="small muted" style="margin:14px 4px 6px">순위 제외 · 늦게 합류한 신규회원 (점수만 표시)</p><div class="rlist">${exN.map(rowH).join('')}</div>`;
   if(exA.length)h+=`<p class="small muted" style="margin:14px 4px 6px">준회원 · 친선 경기 (합산·순위 제외, 참고 점수)</p><div class="rlist">${exA.map(rowH).join('')}</div>`;
+  const of=sm.sched&&sm.sched.officers;
+  if(of&&of.length)h+=`<div class="card" style="margin-top:14px"><h2>${+sm.season+1}년 운영진</h2><table class="t">${of.map(([r,n])=>`<tr><td>${esc(r)}</td><td class="b num">${esc(n)}</td></tr>`).join('')}</table></div>`;
   el.innerHTML=h;bindRank(sm)}
 function bindRank(sm){
   $$('#v-rank [data-rs]').forEach(b=>b.onclick=()=>{rankSeason=b.dataset.rs;renderRank()});
@@ -1069,7 +1072,7 @@ async function exportXlsx(y){y=String(y||S.season);
 let calYear=null,calMonth=null,calPick=null;
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function thirdTue(y,m){const f=new Date(y,m-1,1);const off=(2-f.getDay()+7)%7;return ymd(new Date(y,m-1,1+off+14))}
-function autoSchedule(y){return{time:'19:10 ~ 22:40',rounds:[[2,3],[4,5],[6,7],[8,9],[10,11],[12,0]].map(([a,b])=>({main:thirdTue(y,a),sub:b?thirdTue(y,b):''})),flash:[],note:''}}
+function autoSchedule(y){return{time:'19:10 ~ 22:40',rounds:[[2,3],[5,4],[6,7],[8,9],[11,10],[12,0]].map(([a,b])=>({main:thirdTue(y,a),sub:b?thirdTue(y,b):''})),flash:[],note:'4, 10월은 MB학교 기간이므로 5, 11월이 주모임'}}
 function schedEvents(sc){const ev={};if(!sc)return ev;
   sc.rounds.forEach((r,i)=>{if(r.main)ev[r.main]={t:'main',l:`${i+1}R 주`,r:i+1};if(r.sub)ev[r.sub]={t:'sub',l:`${i+1}R 부`,r:i+1}});
   (sc.flash||[]).forEach(d=>{if(d&&!ev[d])ev[d]={t:'flash',l:'번개'}});return ev}
@@ -1159,12 +1162,13 @@ function scheduleDialog(y){
     <div class="row" style="gap:6px;margin:8px 0 14px"><button class="btn ghost sm" id="scAdd">＋ 라운드 추가</button><button class="btn ghost sm" id="scAuto">3째주 화요일로 다시 채우기</button></div>
     <label class="f">⚡ 번개 모임 (친선)</label><div id="scFlash"></div><button class="btn ghost sm" id="scFAdd" style="margin:6px 0 14px">＋ 번개 날짜 추가</button>
     <div class="field"><label class="f">비고</label><textarea id="scNote" rows="3">${esc(sc.note||'')}</textarea></div>
+    <div class="field"><label class="f">${+y+1}년 운영진 (한 줄에 '역할: 이름', 순위 탭에 표시)</label><textarea id="scOff" rows="2" placeholder="운영위원장: 홍길동">${esc((sc.officers||[]).map(o=>o.join(': ')).join('\n'))}</textarea></div>
     ${String(y)!==String(S.season)?`<label class="row small" style="gap:8px"><input type="checkbox" id="scSeason" style="width:auto"> 이 연도를 현재 시즌(순위 계산 기준)으로 바꾸기</label>`:''}`,
     {onOpen:ov=>{draw(ov);
       $('#scAdd',ov).onclick=()=>{sc.rounds.push({main:'',sub:''});draw(ov)};
       $('#scAuto',ov).onclick=async()=>{const a=autoSchedule(+y);sc.rounds=a.rounds;draw(ov);toast('3째주 화요일로 채웠어요')};
       $('#scFAdd',ov).onclick=()=>{sc.flash.push(`${y}-01-01`);draw(ov)}},
-     actions:[...(String(y)!==String(S.season)?[{label:'🗑 삭제',cls:'danger',fn:async()=>{if(!await ask(`${y}년 일정표를 지울까요?\n경기 기록은 그대로 남아요.`,'삭제',true))return false;delete S.schedules[y];save();calYear=null;render();toast('일정표를 지웠어요')}}]:[]),{label:'취소',cls:'ghost'},{label:'저장',fn:ov=>{const tt=$('#scTitle',ov).value.trim();if(tt&&tt!==`${y}년 정기모임 일정`)sc.title=tt;else delete sc.title;sc.time=$('#scTime',ov).value.trim();sc.note=$('#scNote',ov).value.trim();sc.flash=sc.flash.filter(Boolean).sort();
+     actions:[...(String(y)!==String(S.season)?[{label:'🗑 삭제',cls:'danger',fn:async()=>{if(!await ask(`${y}년 일정표를 지울까요?\n경기 기록은 그대로 남아요.`,'삭제',true))return false;delete S.schedules[y];save();calYear=null;render();toast('일정표를 지웠어요')}}]:[]),{label:'취소',cls:'ghost'},{label:'저장',fn:ov=>{const tt=$('#scTitle',ov).value.trim();if(tt&&tt!==`${y}년 정기모임 일정`)sc.title=tt;else delete sc.title;sc.time=$('#scTime',ov).value.trim();sc.note=$('#scNote',ov).value.trim();sc.officers=$('#scOff',ov).value.split('\n').map(l=>l.split(/[:：]/).map(x=>x.trim())).filter(a=>a.length>1&&a[0]&&a[1]).map(a=>[a[0],a.slice(1).join(':')]);if(!sc.officers.length)delete sc.officers;sc.flash=sc.flash.filter(Boolean).sort();
        S.schedules[y]=sc;if($('#scSeason',ov)?.checked)S.season=+y;save();render();toast('일정을 저장했어요')}}]})}
 
 /* ============ 카톡 공유 ============ */
@@ -1219,7 +1223,8 @@ function renderToday(){
     `${n>=2?`<hr class="sep"><label class="f">1경기 테이블 구성 (${n}명)</label><div class="row wrap" style="gap:6px">${comps.length?comps.map((c,i)=>`<button class="chip ${i===D.comp?'on':''}" data-comp="${i}">${compLabel(c)}</button>`).join(''):'<span class="small muted">이 인원으로는 테이블을 만들 수 없어요</span>'}</div>`:''}
     <hr class="sep"><label class="f">편성 스타일</label><div class="row wrap" style="gap:6px">${Object.entries(STYLES).map(([k,v])=>`<button class="chip ${curStyle()===k?'on':''}" data-style="${k}">${v.name}${k==='mix'?' <span class="pill gold" style="padding:0 6px">추천</span>':''}</button>`).join('')}</div>
     <p class="small muted" style="margin:6px 0 0">${esc(STYLES[curStyle()].desc.replace('{tol}',num(S.rules.mixTol,100)))}</p>
-    <button class="btn lg block ${D.pending1?'line':''}" id="btnSplit" style="margin-top:14px" ${comps.length?'':'disabled'}>🎱 ${D.pending1?'1경기 다시 나누기':'1경기 다마수 균형 팀 나누기'}</button>${D.pending1?'<p class="small muted" style="margin:8px 0 0;text-align:center">아래 미리보기를 확인하고 [1경기 대진 확정]을 눌러 주세요 ↓</p>':''}</div>`}`}
+    ${tolOptHTML()}
+    <button class="btn lg block ${D.pending1?'line':''}" id="btnSplit" style="margin-top:14px" ${comps.length?'':'disabled'}>🎱 ${D.pending1?'1경기 다시 나누기':'1경기 팀 나누기'}</button>${D.pending1?'<p class="small muted" style="margin:8px 0 0;text-align:center">아래 미리보기를 확인하고 [1경기 대진 확정]을 눌러 주세요 ↓</p>':''}</div>`}`}
   if(!D.rounds.length&&D.pending1){const P=D.pending1;const st=roundStats(P,[]);
     h+=`<div class="card" id="pending1" style="border:2px dashed var(--felt-m);background:#fbfefc"><h2>👀 1경기 대진 미리보기</h2>
       <p class="sub">${D.attendees.length}명 · ${compLabel(P.map(t=>t.type==='team'?4:t.players.length))} · ${STYLES[curStyle()].name}${st.teams?` · 팀 다마 차 최대 ${st.diff}`:''}${st.teams?` · 올해 같은 팀이었던 짝 ${seasonMates(P)}`:''}</p>
@@ -1241,22 +1246,23 @@ function renderToday(){
     const np=D.attendees.filter(id=>!D.nextOut.includes(id));const prevDone=D.rounds[D.rounds.length-1].tables.every(t=>tableDone(t)||!valid(t));
     const pv=getPreviews(D,np,prevDone);
     h+=`<div class="card" id="nextPanel" style="border:2px dashed var(--felt-m);background:#fbfefc"><h2>▶ ${k}경기 대진표 만들기${k>S.rules.gamesPerDay?' <span class="pill gray">친선</span>':''}</h2>
-      <p class="sub">${k-1}경기 인원이 그대로 들어가요. <b>빠지는 사람만 눌러서 제외</b>하세요. 제외된 사람은 이 경기를 '안 뛴 판'(${S.rules.noGame}점)으로 받아요.</p>
+      <p class="sub">${k-1}경기 인원이 그대로 들어가요. <b>빠지는 사람만 눌러서 제외</b>하세요. 제외된 사람은 이 경기를 '안 뛴 판'(${noGameNow(D)}점)으로 받아요.</p>
       <div class="row between" style="margin-bottom:8px"><span class="b" style="color:var(--felt)">참가 ${np.length}명${D.nextOut.length?` <span class="small" style="color:var(--red)">· 제외 ${D.nextOut.length}명</span>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="btnNextAll">모두 참가</button><button class="btn ghost sm" id="btnNextNone">전원 선택해제</button></span></div>
       <div class="grid3">${D.attendees.map(id=>{const on=!D.nextOut.includes(id);return`<button class="mem ${on?'on':''}" data-next="${esc(id)}" style="min-height:52px"><span class="ck">${on?'✓':''}</span><span class="n">${esc(mName(id))}</span><span class="d">${on?mDama(id):'빠짐'}</span></button>`}).join('')}</div>
       <label class="f" style="margin-top:14px">편성 방식 고르기</label>
       <div class="optgrid">${Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key];const sel=pv.sel===key;
         return`<button class="opt ${sel?'on':''} ${x.tables?'':'off'} ${pv.rec===key?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}">${pv.rec===key?'<span class="recb">추천</span>':''}<span class="oi">${esc((m.short||m.name).split(' ')[0])}</span><span class="on2">${esc((m.short||m.name).split(' ').slice(1).join(' '))}</span></button>`}).join('')}</div>
       ${optInfoHTML(pv,np)}
+      ${tolOptHTML(pv.sel)}
       ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">👀 ${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>${pvHint()}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,'p2')).join('')}`:''}
       <div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost" id="btnPvAgain" ${pv.items[pv.sel]?.tables?'':'disabled'}>🔄 다른 조합</button><button class="btn lg grow" id="btnAddRound" ${pv.items[pv.sel]?.tables?'':'disabled'}>✅ ${k}경기 대진 확정</button></div>
       <p class="small muted hint" style="margin:8px 0 0">확정한 뒤에도 그 경기 카드의 [자리 바꾸기]로 직접 고칠 수 있어요.</p></div>`;
     const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},S.rules,meta.round||1);
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
     const allDone=D.rounds.slice(0,S.rules.gamesPerDay).every(r=>r.tables.every(t=>tableDone(t)||!valid(t)));
-    h+=`<div class="card"><h2>🧮 오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${S.rules.noGame}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
+    h+=`<div class="card"><h2>🧮 오늘 점수 미리보기</h2><p class="sub">하루 ${S.rules.gamesPerDay}경기 합산 · 안 뛴 판 ${noGameNow(D)}점${isDouble(D)?' · <b style="color:var(--red)">2배 미션 적용</b>':''}</p>
       <table class="t"><tr><th>등수</th><th>회원</th><th>결과</th><th class="num">점수</th></tr>${list.map((x,i)=>`<tr><td>${rankBadge(denseRanks(list.map(y=>y.p))[i])}</td><td class="b">${esc(mName(x.id))}</td><td class="small">${x.detail.map(d=>`${d.r}경기 ${d.rank}`).join(', ')||'<span class="muted">경기 결과 없음</span>'}</td><td class="num b" style="color:var(--felt)">${fmtP(x.p)}</td></tr>`).join('')}</table>
-      ${allDone?'':`<p class="small" style="color:#b7791f;margin:10px 0 0">⚠️ 결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${S.rules.noGame}점)으로 계산돼요.</p>`}
+      ${allDone?'':`<p class="small" style="color:#b7791f;margin:10px 0 0">⚠️ 결과가 입력되지 않은 테이블이 있어요. 그대로 저장하면 그 경기는 '안 뛴 판'(${noGameNow(D)}점)으로 계산돼요.</p>`}
       <button class="btn block" id="btnShareToday" style="margin-top:12px;background:#fee500;color:#191919">💬 오늘 결과 카톡 공유</button>
       <button class="btn lg block" id="btnSaveMeeting" style="margin-top:8px">✅ ${D.editingId?'수정 내용 저장':'오늘 모임 저장'}</button></div>`}
   el.innerHTML=h;bindToday()}
@@ -1331,6 +1337,16 @@ function tableHTML(t,ti,ri,ro,pv){
     <span class="row" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
     <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${esc(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
       return ro?(pv?pvb(id,inner):`<div class="pl">${inner}</div>`):`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}" data-rank="${ri}:${ti}">${inner}</button>`}).join('')}</div></div>`}
+/* 팀 다마 합 차이 허용 범위 고르기 (설정의 mixTol 과 같은 값) */
+function tolOptHTML(sel){const v=num(S.rules.mixTol,100),mix=curStyle()==='mix';
+  const note=sel&&!['balance','custom'].includes(sel)?`이 편성 방식은 앞 경기 결과로 팀을 정해서, 여기서 고른 값은 '허용 초과' 표시에만 쓰여요. 팀을 새로 섞으려면 [🔄 새로 섞기]를 고르세요.`
+    :mix?(v?`두 팀의 다마 합이 ${v}까지 차이 나도 골고루 섞어요.`:'다마 합이 가장 비슷한 조합 위주로 짜요.'):`지금은 '${STYLES[curStyle()].name}' 스타일이라 쓰이지 않아요. 숫자를 고르면 '${STYLES.mix.name}'로 바뀌어요.`;
+  return`<label class="f" for="tolNum" style="margin-top:14px">팀 다마 합 차이 허용</label><div class="row wrap" style="gap:6px">${[0,100,200,300].map(n=>`<button class="chip ${mix&&v===n?'on':''}" data-tol="${n}">${n?n+'까지':'차이 최소'}</button>`).join('')}<input id="tolNum" type="number" inputmode="numeric" min="0" max="1000" step="10" value="${v}" aria-label="팀 다마 합 차이 직접 입력" style="width:5.5em;text-align:center"></div>
+    <p class="small muted" style="margin:6px 0 0">${esc(note)}</p>`}
+function setTol(x){const D=S.draft;S.rules.mixTol=Math.min(1000,Math.max(0,Math.round(num(x,100))));S.rules.style='mix';PV_SEL=null;
+  if(D.pending1){const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[])}
+  if(previewCache&&D.rounds.length){const np=D.attendees.filter(id=>!D.nextOut.includes(id));for(const k of ['balance','custom'])if(previewCache.items[k]?.tables){const t=METHODS[k].make(D,np);if(t)previewCache.items[k]={tables:t,stat:roundStats(t,D.rounds)}}}
+  const y=window.scrollY;save();renderToday();window.scrollTo(0,y);toast(S.rules.mixTol?`팀 다마 합 차이 ${S.rules.mixTol}까지 섞어요`:'팀 다마 합 차이를 최소로 맞춰요')}
 function bindToday(){
   const D=S.draft;const el=$('#v-today');
   $('#dDate').onchange=e=>{D.date=e.target.value||todayStr();D.kind=null;D.round=null;save();renderToday()};
@@ -1350,6 +1366,8 @@ function bindToday(){
   $('#btnAttEdit')?.addEventListener('click',()=>{attOpen=true;renderToday()});
   $('#btnAttDone')?.addEventListener('click',()=>{attOpen=false;renderToday()});
   $$('[data-style]',el).forEach(b=>b.onclick=()=>{S.rules.style=b.dataset.style;if(D.pending1){const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[])}save();renderToday();toast(STYLES[b.dataset.style].name+' 로 짜요')});
+  $$('[data-tol]',el).forEach(b=>b.onclick=()=>setTol(b.dataset.tol));
+  $('#tolNum')?.addEventListener('change',e=>setTol(e.target.value));
   $$('[data-comp]',el).forEach(b=>b.onclick=()=>{D.comp=+b.dataset.comp;if(D.pending1){const cs=compositions(D.attendees.length);D.pending1=makeBracket(D.attendees,cs[D.comp]||cs[0],[])}save();renderToday()});
   const goP1=()=>setTimeout(()=>$('#pending1')?.scrollIntoView({behavior:'smooth',block:'start'}),60);
   $('#btnP1Again')?.addEventListener('click',()=>{const cs=compositions(D.attendees.length);D.pending1=curStyle()==='mix'?mixSwap(D.pending1):makeBracket(D.attendees,cs[D.comp]||cs[0],[]);save();renderToday();setTimeout(()=>$('#pending1')?.scrollIntoView({block:'start'}),0);toast('다른 조합을 보여드려요')});
@@ -1505,8 +1523,8 @@ const rankBadge=n=>`<span class="rnum ${n<=3?'n'+n:''}" style="width:24px;height
 function meetingDetailHTML(m,pts){
   let h=(m.points||m.note)?`<div class="rt rt-sm" style="margin:6px 0 10px">${richText([m.points?'📝 대진표 없이 점수만 입력한 기록이에요.':'',m.note?'· '+m.note:''].filter(Boolean).join('\n'))}</div>`:'';
   h+=m.rounds.map((rd,ri)=>`<div class="small b" style="margin:6px 0 4px;color:var(--felt)">${ri+1}경기${ri>=S.rules.gamesPerDay?' (친선)':''}</div>`+rd.tables.map((t,ti)=>{
-    if(t.type==='team'){const nm=a=>a.map(id=>esc(mName(id))+'<span class="muted">('+damaAt(m,id)+')</span>').join('·');return`<div class="small hang"><span class="hn">${ti+1}번</span><span class="ht"><span class="${t.win==='A'?'b':''}">${nm(t.A)}${t.win==='A'?' 🏆':''}</span> vs <span class="${t.win==='B'?'b':''}">${nm(t.B)}${t.win==='B'?' 🏆':''}</span>${t.win?'':' <span class="pill gray">결과 없음</span>'}</span></div>`}
-    const o=t.order||[];return`<div class="small hang"><span class="hn">${ti+1}번</span><span class="ht">${o.length?o.map((id,i)=>`${i+1}.${esc(mName(id))}`).join(' '):t.players.map(mName).map(esc).join(', ')+' <span class="pill gray">결과 없음</span>'}</span></div>`}).join('')).join('');
+    if(t.type==='team'){const nm=a=>a.map(id=>esc(mName(id))+'<span class="muted">('+damaAt(m,id)+')</span>').join('·');return`<div class="small hang"><span class="hn">${ti+1}번 테이블</span><span class="ht"><span class="${t.win==='A'?'b':''}">${nm(t.A)}${t.win==='A'?' 🏆':''}</span> vs <span class="${t.win==='B'?'b':''}">${nm(t.B)}${t.win==='B'?' 🏆':''}</span>${t.win?'':' <span class="pill gray">결과 없음</span>'}</span></div>`}
+    const o=t.order||[];return`<div class="small hang"><span class="hn">${ti+1}번 테이블</span><span class="ht">${o.length?o.map((id,i)=>`${i+1}.${esc(mName(id))}`).join(' '):t.players.map(mName).map(esc).join(', ')+' <span class="pill gray">결과 없음</span>'}</span></div>`}).join('')).join('');
   // 참석자 + 불참 점수를 받은 회원(불참·합류 전)까지 함께
   const isSub=meetMeta(m).kind!=='main';   // 부모임·번개는 불참 점수를 따로 보여주지 않음 (주모임에 반영)
   const list=Object.entries(pts).filter(([,v])=>v.att||(!isSub&&v.p>0)).sort((a,b)=>(b[1].p??-1)-(a[1].p??-1)||b[1].w-a[1].w||(b[1].att?1:0)-(a[1].att?1:0));const rk=denseRanks(list.map(([,v])=>v.p??-1));
@@ -1827,7 +1845,7 @@ function renderSettings(){
 
   <div class="card"><h2>🧪 체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.16-39 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="small muted" style="text-align:center">MB당스클럽 매니저 v2026.12.17-40 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

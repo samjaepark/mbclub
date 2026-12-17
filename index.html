@@ -634,7 +634,7 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
 .ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
 .ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.walk{font-weight:500;color:var(--felt);font-size:.92em}
-.chips{justify-content:center}
+.chips,.row.wrap:has(>.chip){justify-content:center}
 .ib.edit .cir{background:#5b6b8c}.ib.del .cir{background:#d9534a}
 .ibs.sm .ib{min-width:36px;gap:3px;font-size:calc(8.5px*var(--fs))}.ibs.sm .ib .cir{width:27px;height:27px}.ibs.sm .ib .cir .ic{width:13px;height:13px}.ibs.sm .ib .cir b{font-size:12px}
 /* 같은 크기의 두 버튼 */
@@ -2546,7 +2546,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-52 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-53 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

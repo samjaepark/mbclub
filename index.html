@@ -1552,8 +1552,8 @@ function renderNotice(){const el=$('#v-notice');if(!el||VIEWER)return;noticeDot(
   $$('[data-nf]',el).forEach(i=>i.onchange=()=>{const v=i.value.trim();if(i.dataset.nf==='due'&&!v){i.value=NT.due;return}remake(()=>{NT[i.dataset.nf]=v;if(i.dataset.nf==='motto'&&canWrite()){S.schedules[NT.date.slice(0,4)].motto=v;save()}})});
   const bk=$('#nBook',el);if(bk)bk.onchange=()=>remake(()=>NT.booked=bk.checked);
   const pl=$('#nPlace',el);if(pl)pl.onchange=()=>remake(()=>NT.place=pl.checked);
-  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>copyText(t));copyText(v);if(k==='nA')markNoticed()});
-  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>shareText(t));shareText(v);if(k==='nA')markNoticed()});
+  $$('[data-ncopy]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.ncopy,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>copyText(t));const r=k==='nA'&&NT.kind!=='first';copyText(r?withAtt(v,NT.date):v);if(r)attWarn();if(k==='nA')markNoticed()});
+  $$('[data-nshare]',el).forEach(b=>b.onclick=()=>{const k=b.dataset.nshare,v=$('#'+k).value;if(k==='nB')return sendNotice(NT.date,sheetAtt(v,NT.date),t=>shareText(t));const r=k==='nA'&&NT.kind!=='first';shareText(r?withAtt(v,NT.date):v);if(r)attWarn();if(k==='nA')markNoticed()});
   $('#nBoth')?.addEventListener('click',()=>{const d=NT.date;sendNotice(d,NT.a.trim()+'\n\n'+sheetAtt(NT.b,d),async t=>{await shareText(t);markNoticed()})});
   $('[data-attclr]',el)?.addEventListener('click',()=>clearAtt(NT.date));   // 휴대폰: 카톡 공유 창 / PC: 복사
   renderLinkCard();
@@ -2605,7 +2605,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-68 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-69 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

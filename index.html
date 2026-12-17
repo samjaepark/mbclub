@@ -634,6 +634,7 @@ table.t td.num{font-size:calc(17px*var(--fs))}table.t th,table.t td{padding:8px 
 .ib:hover .cir{filter:brightness(1.08)}.ib:active .cir{filter:brightness(.92)}
 .ib.kko .cir{background:#fee500;color:#3a1d1d}.ib.naver .cir{background:#03c75a}.ib.kakao .cir{background:#fbd500;color:#3a1d1d}
 .ib.tmap .cir{background:linear-gradient(135deg,#ff3d6e,#7a3cff)}.v-top{display:flex;align-items:center;gap:12px}.v-photo{flex:none;display:block;width:calc(92px*var(--fs));aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--soft);margin-top:6px}.v-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ttl .dn{display:inline-block;min-width:2ch;text-align:right;font-style:normal;font-variant-numeric:tabular-nums;letter-spacing:0}
 .walk{font-weight:500;color:var(--felt);font-size:.92em}
 .chips,.row.wrap:has(>.chip){justify-content:center}
 .ib.edit .cir{background:#5b6b8c}.ib.del .cir{background:#d9534a}
@@ -2172,7 +2173,7 @@ function renderHistory(){
   el.innerHTML=tabs0+ychips+ms.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
     const meta=meetMeta(m);const pts=meetingPoints(m,rulesAt(m.date),meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).filter(o=>o.p!=null).sort((a,b)=>b.p-a.p)[0];
     return`<div class="hrow"><button data-open="${m.id}" aria-expanded="false" aria-controls="h-${m.id}">
-      <span class="r ${meta.kind==='sub'?'s':meta.kind==='flash'?'f':''}">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind][0]}</span><span class="grow"><span class="ttl">${+m.date.slice(5,7)}월 ${+m.date.slice(8)}일</span>${isDouble(m)?' <span class="pill gold">2배</span>':''}${meta.kind==='flash'?' <span class="pill gray">승점 미반영</span>':!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:''}<span class="mt">${m.points?'점수만 · ':''}참석 ${m.attendees.length}명${top?(()=>{const w=m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc);return` · 1등 ${w.length>3?w[0]+` 외 ${w.length-1}명`:w.join(', ')}`})():''}</span></span><span class="pt">${top?fmtP(top.p)+'점':''}</span>${ic('chevron-down')}</button>
+      <span class="r ${meta.kind==='sub'?'s':meta.kind==='flash'?'f':''}">${meta.kind==='flash'?'번개':meta.round+'R '+KIND[meta.kind][0]}</span><span class="grow"><span class="ttl"><i class="dn">${+m.date.slice(5,7)}</i>월 <i class="dn">${+m.date.slice(8)}</i>일</span>${isDouble(m)?' <span class="pill gold">2배</span>':''}${meta.kind==='flash'?' <span class="pill gray">승점 미반영</span>':!counted(m,meta)?` <span class="pill red">${num(S.rules.subMin,4)}명 미만·미반영</span>`:''}<span class="mt">${m.points?'점수만 · ':''}참석 ${m.attendees.length}명${top?(()=>{const w=m.attendees.filter(id=>pts[id].p===top.p).map(mName).map(esc);return` · 1등 ${w.length>3?w[0]+` 외 ${w.length-1}명`:w.join(', ')}`})():''}</span></span><span class="pt">${top?fmtP(top.p)+'점':''}</span>${ic('chevron-down')}</button>
       <div class="hide" id="h-${m.id}" style="padding:0 var(--pad) 20px">${meetingDetailHTML(m,pts)}
       <div class="ibs">${m.points?'':ib('edit','수정',`data-edit="${m.id}"`)}${ib('del','삭제',`data-del="${m.id}"`)}</div></div></div>`}).join('');
   bindTop();
@@ -2564,7 +2565,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-56 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.17-57 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

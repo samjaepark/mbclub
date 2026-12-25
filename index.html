@@ -2961,7 +2961,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-102 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-103 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -3097,7 +3097,21 @@ async function boot(){
   const hv=openNoticeHash(location.hash.slice(1));go(!VIEWER&&VIEWS.includes(hv)?hv:'rank',true);if(!VIEWER)startSync()}
 boot();
 /* 앱 화면을 휴대폰에 저장해 다음부터 바로 엶 (sw.js) */
-if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='new')toast('앱 새 버전이 나왔어요. 위쪽 새로고침을 누르면 바뀌어요',5000)});
+/* 앱 자동 새로고침: 새 버전이 나오면 스스로 바뀜. 입력 중이거나 아직 저장 중이면 끝날 때까지 기다림 */
+const MY_V=(document.documentElement.innerHTML.match(APP_V)||[])[1]||'';let newApp=false,lastTap=0,autoT=null;
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{lastTap=Date.now()},{passive:true,capture:true}));
+function appBusy(){const idle=Date.now()-lastTap;
+  return document.hidden||idle<8000||typing()||swapRound>=0||Object.keys(attLocal).length>0||(VIEW==='today'&&!!previewCache&&idle<120000)
+    ||(cloudOn()&&(SYNC.first||SYNC.busy||!!SYNC.timer||SAVES!==SYNC.saved))
+    ||$$('.view.on input,.view.on textarea').some(i=>!/^(checkbox|radio|file|range)$/.test(i.type)&&i.value!==i.defaultValue)}
+function autoReload(){clearTimeout(autoT);if(!newApp)return;let o={};try{o=JSON.parse(sessionStorage.getItem('mbclub.auto')||'{}')}catch(e){}
+  if(appBusy()||Date.now()-(o.t||0)<60000){autoT=setTimeout(autoReload,2000);return}
+  try{sessionStorage.setItem('mbclub.auto',JSON.stringify({t:Date.now(),from:MY_V,y:scrollY}))}catch(e){return}location.reload()}
+const checkApp=()=>{if(!document.hidden&&!newApp)navigator.serviceWorker?.controller?.postMessage({t:'check',v:MY_V})};
+(()=>{try{const o=JSON.parse(sessionStorage.getItem('mbclub.auto')||'{}');if(o.from&&o.from!==MY_V){sessionStorage.setItem('mbclub.auto',JSON.stringify({t:o.t}));setTimeout(()=>{scrollTo(0,o.y||0);toast('앱이 새 버전으로 바뀌었어요',2500)},600)}
+    if(/[?&]u=/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>toast('앱이 새 버전으로 바뀌었어요',2500),600)}}catch(e){}})();
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='new'&&e.data.v!==MY_V){newApp=true;autoReload()}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkApp()});setInterval(checkApp,120000);
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
 </script>
 </body>

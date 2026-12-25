@@ -741,6 +741,8 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 #v-today .card.gm{border-top:5px solid var(--felt)}
 #v-today .card.gm.g2{--felt:#1f4e8c;--felt-d:#173c6e;--felt-dd:#0c2140;--felt-l:#e3ecf8;--felt-m:#a3bfe2;--soft:#eaf0f8;--edge:#c3d0e2;--line:#dbe4f0;--gr:linear-gradient(155deg,#0c2140 0%,#1a3f73 50%,#2a5c9e 100%);background:#f6f9fe}
 .card.gm.g2 .ib.soft .cir,.card.gm.g2 .mi:not(.on):not(.off) .mc2{background:#dbe6f5}.card.gm.g2 .team.win .pl .dm{color:#d5e2f4}
+/* 확정한 경기 다시 짜기 옵션 칸 */
+.reopt{margin:0 0 14px;padding:14px 10px 12px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px var(--edge)}.reopt label.f{margin-top:0}.reopt .oi-stats{margin-top:12px}
 </style>
 </head>
 <body>
@@ -2089,7 +2091,8 @@ function renderToday(){
       const mlabel=rd.method==='manual'?'직접 입력':ri===0?(STYLES[rd.style]?.name||'다마수 균형'):(METHODS[rd.method]?.name||'직접 편성');
       h+=`<div class="card gm ${ri%2?'g2':''}" id="round-${ri}"><div class="row between" style="gap:6px"><h2><span class="gtag">${ri+1}경기</span> ${fr?'<span class="pill gray">친선</span>':''}</h2><span class="pill ${done?'':'gold'}">${done?'✓ 결과 입력 완료':'결과 입력 중'}</span></div>
         <p class="sub" style="margin:2px 0 10px">${roundPlayers(rd).length}명 · ${esc(mlabel)}${fr?' · 점수 미반영':''}</p>
-        <div class="ibs act">${swapRound===ri?ib('ok','바꾸기 끝',`data-swap="${ri}"`):ib('swap','자리 바꾸기',`data-swap="${ri}"`)}${ib('kko','카톡 공유',`data-share="${ri}"`)}${ib('shuf','다시 짜기',`data-reshuffle="${ri}"`)}</div>
+        <div class="ibs act">${swapRound===ri?ib('ok','바꾸기 끝',`data-swap="${ri}"`):ib('swap','자리 바꾸기',`data-swap="${ri}"`)}${ib('kko','카톡 공유',`data-share="${ri}"`)}${ri>0&&RE_OPT===ri?ib('ok','고르기 끝',`data-reopt="${ri}" aria-expanded="true"`):ri>0?ib('shuf','다시 짜기',`data-reopt="${ri}" aria-expanded="false"`):ib('shuf','다시 짜기',`data-reshuffle="${ri}"`)}</div>
+        ${ri>0&&RE_OPT===ri?reOptHTML(D,ri):''}
         ${ri===0&&!done&&rd.tables.filter(t=>t.type==='team').length>=2?`<p class="small" style="margin:-4px 0 8px;color:var(--blue)">테이블이 끝나는 대로 결과를 눌러 주세요. 그 순서가 2경기 '끝난 순서 대결'에 쓰여요.</p>`:''}${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 한 사람을 누르면 <b>다마가 비슷한(±${Math.max(10,Math.round(num(S.rules.mixTol,100)/2))}) 다른 테이블 회원</b>이 점선으로 표시돼요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}
         ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}
         ${ri>0?`<div style="text-align:right;margin-top:2px"><button class="btn danger sm" data-delround="${ri}"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg>${ri+1}경기 삭제</button></div>`:''}</div>`});
@@ -2103,8 +2106,7 @@ function renderToday(){
       <div class="row between" style="margin-bottom:8px"><span class="b" style="color:var(--felt)">참가 ${np.length}명${D.nextOut.length?` <span class="small" style="color:var(--red)">· 제외 ${D.nextOut.length}명</span>`:''}</span><span class="row" style="gap:6px"><button class="btn ghost sm" id="btnNextAll">모두 참가</button><button class="btn ghost sm" id="btnNextNone">전원 선택해제</button></span></div>
       <div class="grid3">${D.attendees.map(id=>{const on=!D.nextOut.includes(id);return`<button class="mem ${on?'on':''}" data-next="${esc(id)}" aria-pressed="${on}"><span class="ck">${on?ball('r'):''}</span><span class="n">${en(mName(id))}</span><span class="d">${on?mDama(id):'빠짐'}</span></button>`}).join('')}</div>`:`<div class="row between who"><span><b>참가 ${np.length}명</b><span class="mt">${k-1}경기 인원 그대로</span></span><button class="btn ghost sm" id="btnNextOpen">빠지는 사람 고르기</button></div>`}
       <label class="f" style="margin-top:14px">편성 방식 고르기</label>
-      <div class="mgrid">${Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key];const sel=pv.sel===key,rec=pv.rec===key;
-        return`<button aria-pressed="${sel}" class="mi ${sel?'on':''} ${x.tables?'':'off'} ${rec?'rec':''}" data-method="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}"><span class="mc2" aria-hidden="true">${ic(key==='balance'?'shuffle':'m-'+key)}</span>${rec?'<span class="recb">추천</span>':''}<span class="on2">${esc(m.short||m.name).replace(/([·+])(패)/,'$1<br>$2')}</span></button>`}).join('')}</div>
+      <div class="mgrid">${methodBtns(pv,pv.sel,'data-method')}</div>
       ${optInfoHTML(pv,np)}
       ${tolOptHTML(pv.sel)}
       ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>
@@ -2122,6 +2124,26 @@ function renderToday(){
   el.innerHTML=h;bindToday();
   if(TODAY_JUMP&&$('#'+TODAY_JUMP,el)){const j=TODAY_JUMP;TODAY_JUMP=null;setTimeout(()=>$('#'+j)?.scrollIntoView({block:'start'}),80)}}
 let previewCache=null;
+/* 확정한 2경기 다시 짜기: 편성 방식 고르기 (RE_OPT: 펼친 경기 번호, 그 앞 경기까지의 결과로 계산) */
+let RE_OPT=-1,RE_CACHE=null;
+function rePreviews(D,ri){const D2={rounds:D.rounds.slice(0,ri)},prev=D2.rounds[ri-1],np=roundPlayers(D.rounds[ri]).slice().sort();
+  const keep=previewCache;previewCache=RE_CACHE;try{return getPreviews(D2,np,!!prev&&prev.tables.every(t=>tableDone(t)||!valid(t)))}finally{RE_CACHE=previewCache;previewCache=keep}}
+function methodBtns(pv,sel,attr){return Object.entries(METHODS).map(([key,m])=>{const x=pv.items[key],on=sel===key,rec=pv.rec===key;
+  return`<button aria-pressed="${on}" class="mi ${on?'on':''} ${x.tables?'':'off'} ${rec?'rec':''}" ${attr}="${key}" ${x.tables?'':'disabled'} title="${esc(m.name)}"><span class="mc2" aria-hidden="true">${ic(key==='balance'?'shuffle':'m-'+key)}</span>${rec?'<span class="recb">추천</span>':''}<span class="on2">${esc(m.short||m.name).replace(/([·+])(패)/,'$1<br>$2')}</span></button>`}).join('')}
+function reOptHTML(D,ri){const rd=D.rounds[ri],pv=rePreviews(D,ri),cs=customComps(roundPlayers(rd).length);
+  return`<div class="reopt" id="reOpt"><label class="f">편성 방식 고르기</label><div class="mgrid">${methodBtns(pv,rd.method,'data-remethod')}</div>
+    ${rd.method==='custom'?`<div class="row wrap" style="gap:6px;margin-top:10px">${cs.map((c,ci)=>`<button class="chip sm ${ci===Math.min(CUSTOM_COMP,cs.length-1)?'on':''}" data-recomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}
+    <div class="oi-stats">${statChips(roundStats(rd.tables,D.rounds.slice(0,ri)))}</div>
+    <p class="small muted" style="margin:8px 0 0">방식을 누르면 아래 대진이 바로 바뀌어요. 같은 방식을 다시 누르면 다른 조합이 나와요.</p></div>`}
+const tableKey=T=>T.map(t=>t.type==='team'?'T'+[t.A,t.B].map(x=>x.slice().sort().join('+')).sort().join('/'):'F'+t.players.slice().sort().join('+')).sort().join('|');
+async function reMake(ri,key){const D=S.draft,rd=D.rounds[ri],m=METHODS[key];if(!rd||!m)return;
+  if(rd.tables.some(t=>t.win||(t.order&&t.order.length))&&!(await ask(`${ri+1}경기 결과가 지워지고 새로 짜여요. 계속할까요?`)))return;
+  if(S.draft!==D||D.rounds[ri]!==rd){renderToday();return}
+  const D2={rounds:D.rounds.slice(0,ri)},P=roundPlayers(rd),was=tableKey(rd.tables),same=rd.method===key;let nt=null;
+  try{for(let i=0;i<8;i++){nt=key==='balance'&&same&&curStyle()==='mix'?mixSwap(rd.tables):m.make(D2,P);if(!nt||tableKey(nt)!==was)break}}catch(e){console.warn(e)}
+  if(!nt){toast('이 방식으로는 짤 수 없어요');return}
+  const stay=tableKey(nt)===was;rd.tables=clone(nt);rd.method=key;swapRound=-1;swapSel=null;previewCache=null;const y=scrollY;save();renderToday();scrollTo(0,y);
+  toast(stay&&same?'이 방식은 지금 대진 한 가지뿐이에요':`${ri+1}경기를 '${m.name}' 방식으로 다시 짰어요`)}
 /* 편성 방식 설명 칸: 제목 · 수치 칩 · 추천 · (자세히) 설명 단락 · 쓸 수 없는 방식 */
 function statChips(st){const a=[];const tol=num(S.rules.mixTol,100);
   if(st.teams)a.push(['겐페이',st.teams+'개']);if(st.solos)a.push(['개인전',st.solos+'개']);
@@ -2262,12 +2284,15 @@ function bindToday(){
   if($('#btnPvAgain'))$('#btnPvAgain').onclick=()=>{PV_SEL=null;const np=D.attendees.filter(id=>!D.nextOut.includes(id));const sel=previewCache.sel;
     const m=METHODS[sel];const t=(sel==='balance'&&curStyle()==='mix'&&previewCache.items[sel]?.tables)?mixSwap(previewCache.items[sel].tables):m.make(D,np);if(t){previewCache.items[sel]={tables:t,stat:roundStats(t,D.rounds)}}renderToday();toPv();toast('다른 조합을 보여드려요')};
   if($('#btnAddRound'))$('#btnAddRound').onclick=()=>{const sel=previewCache.sel;PV_SWAP=false;extraOpen=false;const x=previewCache.items[sel];if(!x||!x.tables)return;
-    nextOpen=false;D.rounds.push({tables:clone(x.tables),method:sel});D.nextOut=[];swapRound=-1;swapSel=null;previewCache=null;save();renderToday();
+    nextOpen=false;RE_OPT=-1;D.rounds.push({tables:clone(x.tables),method:sel});D.nextOut=[];swapRound=-1;swapSel=null;previewCache=null;save();renderToday();
     const n=D.rounds.length;toast(n>S.rules.gamesPerDay?`${n}경기는 친선 경기예요 (점수 미반영)`:`${n}경기 대진 확정!`);
     setTimeout(()=>$('#round-'+(n-1))?.scrollIntoView({behavior:'smooth',block:'start'}),60)};
   $$('[data-share]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.share;shareText(roundText(D,ri),`${ri+1}경기 대진표`,['today-g'+(ri+1),`👉 ${ri+1}경기 대진표 보기`])});
   $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘의 결과',['meet-'+D.date,'👉 오늘의 결과 보기']));
-  $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);swapRound=-1;previewCache=null;save();renderToday()});
+  $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);RE_OPT=-1;swapRound=-1;previewCache=null;save();renderToday()});
+  $$('[data-reopt]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.reopt;RE_OPT=RE_OPT===ri?-1:ri;swapRound=-1;swapSel=null;renderToday();keepY()});
+  $$('[data-remethod]',el).forEach(b=>b.onclick=()=>reMake(RE_OPT,b.dataset.remethod));
+  $$('[data-recomp]',el).forEach(b=>b.onclick=()=>{CUSTOM_COMP=+b.dataset.recomp;reMake(RE_OPT,'custom')});
   $$('[data-reshuffle]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.reshuffle;const rd=D.rounds[ri];
     const has=rd.tables.some(t=>t.win||(t.order&&t.order.length));
     if(!(await ask(has?`${ri+1}경기 결과가 지워지고 새로 짜여요. 계속할까요?`:`${ri+1}경기를 같은 방식으로 다시 짤까요?`)))return;
@@ -2277,7 +2302,7 @@ function bindToday(){
     else{const m=METHODS[rd.method]||METHODS.balance;try{nt=m.make({rounds:D.rounds.slice(0,ri)},players)}catch(e){}if(nt)nt=nt;else{const c=bestComp(players.length);nt=c?makeBracket(players,c,others):null}}
     if(!nt){toast('다시 짤 수 없어요');return}rd.tables=nt;swapRound=-1;swapSel=null;previewCache=null;save();renderToday();toast(`${ri+1}경기를 다시 짰어요`);
     setTimeout(()=>$('#round-'+ri)?.scrollIntoView({block:'start'}),0)});
-  $$('[data-swap]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.swap;swapRound=swapRound===ri?-1:ri;swapSel=null;renderToday();setTimeout(()=>$('#round-'+ri)?.scrollIntoView({block:'start'}),0)});
+  $$('[data-swap]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.swap;RE_OPT=-1;swapRound=swapRound===ri?-1:ri;swapSel=null;renderToday();setTimeout(()=>$('#round-'+ri)?.scrollIntoView({block:'start'}),0)});
   $$('[data-tmode]',el).forEach(b=>b.onclick=e=>{e.stopPropagation();const [ri,ti]=R(b.dataset.tmode);const rd=D.rounds[ri];const t=rd.tables[ti];
     if(t.type==='team')rd.tables[ti]={type:'ffa',players:[...t.A,...t.B],order:[],tag:t.tag};
     else{const p=t.players;const opts=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]].map(([a,b])=>({A:a.map(i=>p[i]),B:b.map(i=>p[i])}));
@@ -2734,7 +2759,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-89 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-90 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

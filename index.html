@@ -10,6 +10,10 @@
 <meta name="apple-mobile-web-app-title" content="MB당스클럽">
 <meta name="format-detection" content="telephone=no">
 <title>MB당스클럽</title>
+<script>/* 카카오톡 안에서 열면 휴대폰의 Safari·Chrome으로 넘김 (주소 뒤의 공지·결과 표시까지 그대로). 한 번만 자동으로 하고, 안 되면 카톡 안에서 그대로 보임 */
+var IN_KAKAO=/KAKAOTALK/.test(navigator.userAgent);
+function openOutside(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+if(IN_KAKAO)(function(){var k='mbclub.out';try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}openOutside()})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -707,7 +711,9 @@ nav.tabs button.on .ic{box-sizing:content-box;padding:2px 11px;margin:-2px 0;bor
 .ib.soft .cir{background:#e3ebe7;color:var(--felt-d)}.ib.gold .cir{background:var(--gold-d)}
 .ib[disabled]{opacity:.4;cursor:default}
 .chips.yr{align-items:center;gap:8px}.yr .chip{min-height:34px;padding:0 13px;font-size:calc(13.5px*var(--fs))}.yr .chip::after{inset:-5px 0}
-.yr .ib{gap:2px;margin-left:4px}.yr .ib .cir{width:26px;height:26px}.yr .ib .cir .ic{width:13px;height:13px}
+/* 새 연도: 동그라미는 왼쪽 연도 버튼과 높이·가운데를 맞추고 글씨만 그 아래로 */
+.chips.yr{padding-bottom:26px}.yr .ib{position:relative;min-width:44px;min-height:0;padding:0;margin-left:2px}.yr .ib .cir{width:34px;height:34px}.yr .ib .cir .ic{width:16px;height:16px}
+.yr .ib .lb2{position:absolute;top:calc(100% + 3px);left:50%;transform:translateX(-50%)}.yr .ib::after{content:"";position:absolute;inset:-5px 0 -20px}
 </style>
 </head>
 <body>
@@ -2701,7 +2707,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-81 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-82 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2796,12 +2802,13 @@ async function homeDialog(){
   if(installEvt){const e=installEvt;installEvt=null;try{await e.prompt();return}catch(x){}}
   const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),inApp=/KAKAOTALK|NAVER\(|Instagram|FBAN|FBAV|Line\//i.test(ua);
   const steps=[];
-  if(inApp)steps.push(`지금은 카카오톡 같은 다른 앱 안에서 열려 있어요. 먼저 <b>${ios?'Safari':'Chrome'}로 열기</b>를 하거나, 주소를 복사해 ${ios?'Safari':'Chrome'}에 붙여 넣어 주세요.`);
+  if(IN_KAKAO)steps.push(`지금은 카카오톡 안에서 열려 있어요. 아래 <b>${ios?'Safari':'Chrome'}로 열기</b>를 먼저 눌러 주세요.`);
+  else if(inApp)steps.push(`지금은 카카오톡 같은 다른 앱 안에서 열려 있어요. 먼저 <b>${ios?'Safari':'Chrome'}로 열기</b>를 하거나, 주소를 복사해 ${ios?'Safari':'Chrome'}에 붙여 넣어 주세요.`);
   if(ios)steps.push('Safari의 <b>공유 버튼(□↑)</b>을 눌러요. 안 보이면 <b>⋯</b>를 먼저 눌러요.','목록을 내려 <b>홈 화면에 추가</b>를 눌러요.','오른쪽 위 <b>추가</b>를 누르면 끝이에요.');
   else if(/Android/.test(ua))steps.push('브라우저 메뉴(Chrome은 오른쪽 위 <b>⋮</b>, 삼성 인터넷은 아래 <b>≡</b>)를 눌러요.','<b>홈 화면에 추가</b>(또는 앱 설치)를 눌러요.','<b>추가</b>를 누르면 끝이에요.');
   else steps.push('휴대폰에서 이 앱을 열고 같은 아이콘을 눌러 주세요.');
   modal('바탕화면 바로가기 만들기',`<ol class="hs">${steps.map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`,
-    {actions:[...(inApp?[{label:'주소 복사',cls:'ghost',fn:()=>{copyText(appUrl());return false}}]:[]),{label:'닫기',cls:'ghost'}]})}
+    {actions:[...(inApp?[{label:'주소 복사',cls:'ghost',fn:()=>{copyText(appUrl());return false}}]:[]),...(IN_KAKAO?[{label:`${ios?'Safari':'Chrome'}로 열기`,fn:()=>{openOutside()}}]:[]),{label:'닫기',cls:'ghost'}]})}
 $('#btnHome').onclick=homeDialog;
 /* 새로고침: 이 휴대폰의 저장 안 된 내용을 먼저 보내고 최신 기록을 받음. 앱 새 버전이 올라와 있으면 화면도 새로 엶 */
 const APP_V=/매니저 v([\d.-]+)/;

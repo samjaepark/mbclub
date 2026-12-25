@@ -747,6 +747,10 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 #v-today .oi-stats{gap:3px 12px}#v-today .oi-stat,#v-today .oi-stat .l,#v-today .oi-stat .v{font-size:calc(12px*var(--fs));line-height:1.45}
 .re-h{margin:-12px 0 2px}.re-h .infotog{font-size:calc(12px*var(--fs));font-weight:600}.re-help{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:calc(12px*var(--fs));line-height:1.5;color:var(--ink3)}
 .re-help b{color:var(--ink)}.re-help p,.re-help .oi-lead,.re-help .oi-li,.re-help .oi-case{margin:4px 0 0;font-size:inherit;color:inherit}
+/* 개인전: 이름 줄과 테이블 사이 간격을 35% 줄임 (54px → 35px) */
+.ffa .pl{min-height:35px;padding:2px 0}.ffa .rk{height:26px}
+.tbl.tbl-ffa{padding:8px 0}.tbl.tbl-ffa>.small.b{margin-bottom:4px!important}.tbl.tbl-ffa .tbl-h{margin-bottom:6px}
+.ibs.act.end{margin:14px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -2130,6 +2134,7 @@ function renderToday(){
         ${ri>0&&RE_OPT===ri?reOptHTML(D,ri):''}
         ${ri===0&&!done&&rd.tables.filter(t=>t.type==='team').length>=2?`<p class="small" style="margin:-4px 0 8px;color:var(--blue)">테이블이 끝나는 대로 결과를 눌러 주세요. 그 순서가 2경기 '끝난 순서 대결'에 쓰여요.</p>`:''}${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 한 사람을 누르면 <b>다마가 비슷한(±${Math.max(10,Math.round(num(S.rules.mixTol,100)/2))}) 다른 테이블 회원</b>이 점선으로 표시돼요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}
         ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}
+        ${ri>0?`<div class="ibs act end">${ib('save',ri+1+'경기 저장',`data-saveround="${ri}"`)}</div>`:''}
         ${ri>0?`<div style="text-align:right;margin-top:2px"><button class="btn danger sm" data-delround="${ri}"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg>${ri+1}경기 삭제</button></div>`:''}</div>`});
     // 다음 경기 패널
     const k=D.rounds.length+1;D.nextOut=(D.nextOut||[]).filter(id=>D.attendees.includes(id));
@@ -2147,7 +2152,8 @@ function renderToday(){
       ${pv.items[pv.sel]?.tables?`<div class="small b" id="pvHead" style="margin:14px 2px 8px;color:var(--ink2)">${k}경기 미리보기 · ${esc(METHODS[pv.sel].name)}</div>
       <div class="ibs act">${PV_SWAP?ib('ok','바꾸기 끝','id="btnPvSwap"'):ib('swap','자리 바꾸기','id="btnPvSwap"')}${ib('shuf','다시 짜기','id="btnPvAgain"')}${ib('ok',k+'경기 확정','id="btnAddRound"')}</div>
       <p class="small muted hint" style="margin:-4px 0 10px">확정하면 ${k}경기 카드가 생기고, 경기가 끝나면 거기서 승패를 눌러요.</p>
-      ${PV_SWAP?pvHint():''}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,PV_SWAP?'p2':'')).join('')}`:''}
+      ${PV_SWAP?pvHint():''}${pv.items[pv.sel].tables.map((t,ti)=>tableHTML(t,ti,-1,true,PV_SWAP?'p2':'')).join('')}
+      <div class="ibs act end">${ib('save',k+'경기 확정','id="btnAddRound2"')}</div>`:''}
       </div>`}
     const pts=meetingPoints({id:D.editingId,date:D.date,attendees:D.attendees,rounds:D.rounds,double:D.double},rulesAt(D.date),meta.round||1);
     const list=D.attendees.map(id=>({id,...pts[id]})).sort((a,b)=>b.p-a.p);
@@ -2170,6 +2176,10 @@ function reOptHTML(D,ri){const rd=D.rounds[ri],pv=rePreviews(D,ri),cs=customComp
     ${rd.method==='custom'?`<div class="row wrap" style="gap:6px;margin-top:10px">${cs.map((c,ci)=>`<button class="chip sm ${ci===Math.min(CUSTOM_COMP,cs.length-1)?'on':''}" data-recomp="${ci}">${esc(compLabel(c))}</button>`).join('')}</div>`:''}
     <div class="oi-stats">${statChips(roundStats(rd.tables,D.rounds.slice(0,ri)))}</div>
     ${RE_HELP?`<div class="re-help">${METHODS[rd.method]?`<b>${esc(METHODS[rd.method].name)}</b>${descHTML(METHODS[rd.method].desc)}`:''}<p>방식을 누르면 아래 대진이 바로 바뀌어요. 같은 방식을 다시 누르면 다른 조합이 나와요.</p></div>`:''}</div>`}
+/* 2경기 카드 맨 아래 [저장]: 고르기를 닫고 공용 저장소까지 올라갔는지 확인해서 알려 줌 */
+async function saveRound(ri){RE_OPT=-1;swapRound=-1;swapSel=null;save();renderToday();$('#round-'+ri)?.scrollIntoView({block:'start'});
+  if(cloudOn()){await pushNow();for(let i=0;i<30&&(SYNC.busy||SYNC.state==='saving');i++)await new Promise(r=>setTimeout(r,200))}
+  toast(!cloudOn()||SYNC.state==='ok'?`${ri+1}경기를 저장했어요`:SYNC.state==='offline'?'이 휴대폰에만 저장했어요. 인터넷이 연결되면 자동으로 올라가요':'아직 저장하고 있어요. 잠시만 기다려 주세요',3000)}
 const tableKey=T=>T.map(t=>t.type==='team'?'T'+[t.A,t.B].map(x=>x.slice().sort().join('+')).sort().join('/'):'F'+t.players.slice().sort().join('+')).sort().join('|');
 async function reMake(ri,key){const D=S.draft,rd=D.rounds[ri],m=METHODS[key];if(!rd||!m)return;
   if(rd.tables.some(t=>t.win||(t.order&&t.order.length))&&!(await ask(`${ri+1}경기 결과가 지워지고 새로 짜여요. 계속할까요?`)))return;
@@ -2245,7 +2255,7 @@ function tableHTML(t,ti,ri,ro,pv){
       <span class="row" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${t.A.length===1?'':mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
       <div class="teams">${['A','B'].map(k=>`<div class="team ${!ro&&t.win===k?'win':!ro&&t.win?'lose':''}" ${ro?'':`data-win="${ri}:${ti}:${k}" role="button" tabindex="0"`}><div class="th"><span>${k}팀${!ro&&t.win===k?' 승':''}</span><span>합 ${k==='A'?sa:sb}</span></div>${t[k].map(pl).join('')}</div>`).join('<span class="vs">VS</span>')}</div></div>`}
   const order=ro?[]:(t.order||[]);
-  return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length}인 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
+  return`<div class="tbl tbl-ffa ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length}인 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
     <span class="row" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
     <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${en(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
       return ro?(pv?pvb(id,inner):`<div class="pl">${inner}</div>`):`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}" data-rank="${ri}:${ti}">${inner}</button>`}).join('')}</div></div>`}
@@ -2325,6 +2335,8 @@ function bindToday(){
   $$('[data-share]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.share;shareText(roundText(D,ri),`${ri+1}경기 대진표`,['today-g'+(ri+1),`👉 ${ri+1}경기 대진표 보기`])});
   $('#btnShareToday')?.addEventListener('click',()=>shareText(todayText(D),'오늘의 결과',['meet-'+D.date,'👉 오늘의 결과 보기']));
   $$('[data-delround]',el).forEach(b=>b.onclick=async()=>{const ri=+b.dataset.delround;if(!(await ask(`${ri+1}경기 대진과 결과를 삭제할까요?`,'삭제',true)))return;D.rounds.splice(ri,1);RE_OPT=-1;swapRound=-1;previewCache=null;save();renderToday()});
+  $('#btnAddRound2')?.addEventListener('click',()=>$('#btnAddRound')?.click());
+  $$('[data-saveround]',el).forEach(b=>b.onclick=()=>saveRound(+b.dataset.saveround));
   $$('[data-reopt]',el).forEach(b=>b.onclick=()=>{const ri=+b.dataset.reopt;RE_OPT=RE_OPT===ri?-1:ri;swapRound=-1;swapSel=null;renderToday();keepY()});
   $('#btnReHelp')?.addEventListener('click',()=>{RE_HELP=!RE_HELP;renderToday();keepY()});
   $$('[data-remethod]',el).forEach(b=>b.onclick=()=>reMake(RE_OPT,b.dataset.remethod));
@@ -2795,7 +2807,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-93 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-94 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

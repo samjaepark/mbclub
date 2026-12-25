@@ -769,6 +769,8 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .chipz .pill,.chipz .btn.mini{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:calc(70px*var(--fs));min-height:0;height:calc(30px*max(1,var(--fs)));padding:0 8px;border-radius:8px;font-size:calc(12.5px*var(--fs));font-weight:700;line-height:1}
 .chipz .btn.mini{position:relative}.chipz .btn.mini::after{content:"";position:absolute;inset:-7px 0}
 .fresh1{font-size:calc(12px*var(--fs));color:var(--on-felt2)}
+/* 색 안내는 달력 위 */
+#v-cal .legend{margin:2px 0 10px}
 </style>
 </head>
 <body>
@@ -913,7 +915,7 @@ const SCHED_2026={time:'19:10 ~ 22:40',rounds:[
   {main:'2026-08-18',sub:'2026-09-15'},{main:'2026-11-17',sub:'2026-10-20'},{main:'2026-12-15',sub:''}],flash:[],
   note:'4, 10월은 MB학교 기간이므로 5, 11월이 주모임\n7월은 MB당스 수련회로 물놀이 & 점심식사 & 당구 게임 등을 진행할 수 있으나, 여건상 부모임으로 진행'};
 const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 동대문구 답십리동 492-1 5층',near:'지하철 5호선 답십리역 인근',search:'서울 동대문구 답십리동 492-1',
-  photo:'venue.jpg',parking:[{name:'용답동공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'',walk:'220m 4분'}]};
+  photo:'venue.jpg',parking:[{name:'용답동공영주차장',addr:'서울 성동구 용답29길 22',info:'',walk:'220m 4분'}]};
 const RULE_DEF={tieBreak:true,assocAbsent:false,style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
   members:SAMPLE.map(([n,d,pd,since,kind],i)=>({id:'m26_'+(i+1),name:n,dama:d,prevDama:pd,since,kind,joinRound:1,created:i+1})),
@@ -931,6 +933,8 @@ function migrate(){
   if(typeof S.rulesText==='string'&&S.rulesText.includes('※ 이 회칙은 예시입니다'))S.rulesText=DEFAULT_RULES;
   if(typeof S.rulesText==='string'&&S.rulesText===DEFAULT_RULES_V2)S.rulesText=DEFAULT_RULES;
   if(!S.schedules['2026'])S.schedules['2026']=clone(SCHED_2026);
+  // 용답동공영주차장에 다른 주차장(장영당길)의 주소가 적혀 있던 것을 바로잡음
+  (S.venue&&S.venue.parking||[]).forEach(p=>{if(p.name==='용답동공영주차장'&&p.addr==='서울 동대문구 천호대로71길 29')p.addr='서울 성동구 용답29길 22'});
   // 예전 기본 주차장 3곳(잘못된 정보) → 용답동공영주차장, 장소 사진 추가
   if(S.venue&&(S.venue.parking||[]).map(p=>p.name).join('|')==='장영당길 공영주차장|동답 공영주차장|답십리부품상가 노상 공영주차장')S.venue.parking=clone(VENUE_DEF.parking);
   if(S.venue&&S.venue.photo===undefined&&/123당구/.test(S.venue.name||''))S.venue.photo=VENUE_DEF.photo;
@@ -1811,6 +1815,7 @@ function nextMeeting(scheds){const today=todayStr();let next=null;
 const daysTo=d=>Math.round((new Date(d)-new Date(todayStr()))/864e5);
 const meetName=e=>e.t==='flash'?'번개 모임':`${e.r}라운드 ${KIND[e.t]}`;
 const firstMsg=()=>!cloudOn()||!SYNC.first?'':SYNC.state==='offline'?'인터넷 연결 안 됨 · 지난 기록이에요':'최신 기록 확인 중…';
+let PAINTED=false;
 function renderRank(){
   const seasons=VIEWER?[]:allSeasons();if(!rankSeason||!seasons.includes(String(rankSeason)))rankSeason=String(S.season);
   const sm=VIEWER||buildSummary(rankSeason);const el=$('#v-rank');
@@ -1837,7 +1842,8 @@ function renderRank(){
   h+=mottoHTML(mottoOf());
   const of=sm.sched&&sm.sched.officers;
   if(of&&of.length)h+=`<section class="officers"><h2>${+sm.season+1}년 운영진</h2><dl>${of.map(([k,v])=>`<div><dt>${esc(String(k).replace(/\s/g,''))}</dt><dd>${en(v)}</dd></div>`).join('')}</dl></section>`;
-  el.innerHTML=h;bindRank(sm);if(!VIEWER)histYear=String(sm.season);renderHistory()}
+  el.innerHTML=h;bindRank(sm);if(!VIEWER)histYear=String(sm.season);
+  if(PAINTED)renderHistory();else{PAINTED=true;requestAnimationFrame(()=>setTimeout(()=>{const x=$('#v-history');if(x&&!x.innerHTML)renderHistory()}))}}   // 처음 열 때는 순위를 먼저 보여 주고 지난 기록은 바로 뒤에 그림
 document.addEventListener('click',e=>{const b=e.target.closest('[data-goto]');if(!b)return;go(b.dataset.goto)});
 function bindRank(sm){
   $$('#v-rank [data-rs]').forEach(b=>b.onclick=()=>{rankSeason=b.dataset.rs;renderRank()});
@@ -1987,8 +1993,8 @@ function renderCal(){
       return`<b>${dt} ${esc(meetName({t:me.kind,r:me.round}))}</b><div class="three"><span><b>${mt.attendees.length}명</b>참석</span><span><b>${mt.points?'-':mt.rounds.length+'경기'}</b>진행</span><span><b>${fmtP(top)}점</b>최고 점수</span></div>${top?`<div class="ft"><span>1등</span> <b>${A.filter(id=>pts[id].p===top).map(mName).map(esc).join(', ')}</b></div>`:''}`}
     return`<b>${dt} ${pe?esc(meetName(pe)):''}</b><div>${pe?(pe.t==='flash'?'친선 경기라 승점에 넣지 않아요':pe.t==='sub'?`${num((VIEWER?VIEWER.rules:S.rules)?.subMin,4)}명 이상 모이면 승점 반영`:'필참 모임')+(sc?.time?' · '+esc(sc.time):''):'모임 일정이 없어요'}${done.has(ds)?' · 경기 기록 있음':''}</div>`};
   h+=`<div class="card"><div class="row between"><h2 style="margin:0;font-size:calc(20px*var(--fs))">${y}년 ${m}월</h2><span class="row" style="gap:0;margin-right:-10px"><button class="icon-btn" id="calPrev" aria-label="이전 달">${ic('chevron-left')}</button><button class="icon-btn" id="calNext" aria-label="다음 달">${ic('chevron-right')}</button></span></div>
-    <div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
     <div class="legend"><span><i style="background:var(--felt)"></i>주모임</span><span><i style="background:#cfe6da"></i>부모임</span><span><i style="background:var(--sand)"></i>번개</span><span><i style="background:var(--gold-d);width:6px;height:6px;vertical-align:2px"></i>기록됨</span></div>
+    <div class="cal">${'일월화수목금토'.split('').map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
     ${show?`<div class="box" aria-live="polite">${dayBox(show)}</div>`:''}</div>${yearChips}`;
   // 정기모임 일정표 (연도별 · 제목을 누르면 접기/펼치기)
   const fold=schedFold();const md=d=>d?esc(d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')):'-';
@@ -2837,7 +2843,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-96 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-97 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2943,7 +2949,8 @@ $('#btnHome').onclick=homeDialog;
 /* 새로고침: 이 휴대폰의 저장 안 된 내용을 먼저 보내고 최신 기록을 받음. 앱 새 버전이 올라와 있으면 화면도 새로 엶 */
 const APP_V=/매니저 v([\d.-]+)/;
 async function newerApp(){try{const r=await fetch(location.href.split('#')[0],{cache:'reload',signal:AbortSignal.timeout?.(8000)});if(!r.ok)return false;
-  const a=(await r.text()).match(APP_V),b=document.documentElement.innerHTML.match(APP_V);return !!(a&&b&&a[1]!==b[1])}catch(e){return false}}
+  const c=r.clone(),a=(await r.text()).match(APP_V),b=document.documentElement.innerHTML.match(APP_V),nv=!!(a&&b&&a[1]!==b[1]);
+  if(nv&&window.caches&&navigator.serviceWorker?.controller)await (await caches.open('mbclub-app-v1')).put(new URL('./',location.href).href,c);return nv}catch(e){return false}}
 async function reloadAll(){const b=$('#btnReload');if(b.classList.contains('spin'))return;b.classList.add('spin');b.setAttribute('aria-busy','true');
   const idle=async()=>{const end=Date.now()+15000;while(SYNC.busy&&Date.now()<end)await new Promise(r=>setTimeout(r,100));return !SYNC.busy};
   try{const nv=newerApp();let ok=true;
@@ -2971,6 +2978,9 @@ async function boot(){
     catch(e){toast(e.message==='old'?'이 휴대폰 브라우저가 오래돼 공유 링크를 열 수 없어요. 최신 버전으로 업데이트해 주세요.':'공유 링크가 손상됐어요',4000);VIEWER=null}}
   const hv=openNoticeHash(location.hash.slice(1));go(!VIEWER&&VIEWS.includes(hv)?hv:'rank',true);if(!VIEWER)startSync()}
 boot();
+/* 앱 화면을 휴대폰에 저장해 다음부터 바로 엶 (sw.js) */
+if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='new')toast('앱 새 버전이 나왔어요. 위쪽 새로고침을 누르면 바뀌어요',5000)});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{}))}
 </script>
 </body>
 </html>

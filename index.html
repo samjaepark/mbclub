@@ -699,6 +699,8 @@ nav.tabs button.on .ic{box-sizing:content-box;padding:2px 11px;margin:-2px 0;bor
 @media(max-width:400px){header.top{padding-right:4px;padding-left:12px}header.top .icon-btn{width:32px}#app[data-v=rank] .logo{margin-right:5px}#app[data-v=rank] .club h1{font-size:min(calc(18px*var(--fs)),4.7vw)}}
 @media(max-width:374px){header.top .icon-btn{width:30px}}@media(max-width:339px){#app[data-v=rank] .logo{display:none!important}}
 .hs{margin:0;padding:0;list-style:none;counter-reset:h}.hs li{counter-increment:h;display:flex;gap:10px;padding:9px 0;line-height:1.5}.hs li::before{content:counter(h);flex:none;width:24px;height:24px;border-radius:50%;background:var(--felt);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+/* 새로고침 아이콘: 시계 방향 화살표, 받아오는 동안 돌아감 */
+#btnReload .ic{transform:scaleX(-1)}#btnReload.spin .ic{animation:rl-spin .8s linear infinite}@keyframes rl-spin{to{rotate:360deg}}
 </style>
 </head>
 <body>
@@ -710,6 +712,7 @@ nav.tabs button.on .ic{box-sizing:content-box;padding:2px 11px;margin:-2px 0;bor
     <div class="logo" aria-hidden="true"><svg class="bl r" viewBox="0 0 40 40"><use href="#b-r"/></svg><svg class="bl y" viewBox="0 0 40 40"><use href="#b-y"/></svg><svg class="bl w" viewBox="0 0 40 40"><use href="#b-w"/></svg></div>
     <div class="club"><h1 id="clubName" translate="no">MB당스클럽</h1></div>
     <button class="icon-btn hide" id="syncBadge" aria-label="저장 상태"></button>
+    <button class="icon-btn" id="btnReload" aria-label="새로고침" title="새로고침"><svg class="ic" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button>
     <button class="icon-btn hide" id="btnKakao" aria-label="순위 카톡용 복사" title="카톡용 복사"><span class="kc" aria-hidden="true"><svg class="ic"><use href="#i-message-circle"/></svg></span></button>
     <button class="icon-btn" id="btnHome" aria-label="바탕화면 바로가기 만들기" title="바탕화면 바로가기 만들기"><svg class="ic" aria-hidden="true"><use href="#i-home-add"/></svg></button>
     <button class="icon-btn" id="btnShare" aria-label="앱 주소 공유"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg></button>
@@ -2692,7 +2695,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-79 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-80 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2794,6 +2797,19 @@ async function homeDialog(){
   modal('바탕화면 바로가기 만들기',`<ol class="hs">${steps.map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`,
     {actions:[...(inApp?[{label:'주소 복사',cls:'ghost',fn:()=>{copyText(appUrl());return false}}]:[]),{label:'닫기',cls:'ghost'}]})}
 $('#btnHome').onclick=homeDialog;
+/* 새로고침: 이 휴대폰의 저장 안 된 내용을 먼저 보내고 최신 기록을 받음. 앱 새 버전이 올라와 있으면 화면도 새로 엶 */
+const APP_V=/매니저 v([\d.-]+)/;
+async function newerApp(){try{const r=await fetch(location.href.split('#')[0],{cache:'reload',signal:AbortSignal.timeout?.(8000)});if(!r.ok)return false;
+  const a=(await r.text()).match(APP_V),b=document.documentElement.innerHTML.match(APP_V);return !!(a&&b&&a[1]!==b[1])}catch(e){return false}}
+async function reloadAll(){const b=$('#btnReload');if(b.classList.contains('spin'))return;b.classList.add('spin');b.setAttribute('aria-busy','true');
+  const idle=async()=>{const end=Date.now()+15000;while(SYNC.busy&&Date.now()<end)await new Promise(r=>setTimeout(r,100));return !SYNC.busy};
+  try{const nv=newerApp();let ok=true;
+    if(cloudOn()&&SYNC.timer!==-1){ok=await idle();if(ok){await pushNow();await idle();if(!SYNC.timer)await pullNow()}ok=ok&&!SYNC.timer&&SYNC.state!=='offline'}
+    if(ok&&await nv){location.reload();return}
+    if(SYNC.needRender&&!typing()){SYNC.needRender=false;render()}
+    toast(ok?'최신 기록으로 새로고침했어요':'인터넷 연결이 안 돼요. 잠시 후 다시 눌러 주세요')}
+  finally{b.classList.remove('spin');b.removeAttribute('aria-busy')}}
+$('#btnReload').onclick=reloadAll;
 $('#btnFont').onclick=fontDialog;$('#btnShare').onclick=shareLinkDialog;
 if(!lsGet('mbclub.fs2')){lsSet('mbclub.fs2','1');const raw=lsGet('mbclub.fs');const o=raw?num(raw,1):1;lsSet('mbclub.fs',String(o>=1.25?1.9:o>=1.1?1.7:o<0.95?1.15:FS_DEF))}   // 기본 글씨 50% 크게 (한 번만 옮김)
 applyFont(lsGet('mbclub.fs')||FS_DEF);

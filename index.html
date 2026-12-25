@@ -771,6 +771,13 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .fresh1{font-size:calc(12px*var(--fs));color:var(--on-felt2)}
 /* 색 안내는 달력 위 */
 #v-cal .legend{margin:2px 0 10px}
+/* 연도 고르기: 색깔 인출표 (고른 연도의 일정표 위에 붙음) */
+.ytabs{display:flex;align-items:flex-end;gap:3px;margin:0 12px;padding:14px 10px 0;overflow-x:auto;scrollbar-width:none}.ytabs::-webkit-scrollbar{display:none}
+.yt{flex:none;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:calc(28px*max(1,var(--fs)));padding:0 11px;border-radius:10px 10px 0 0;color:#fff;font-size:calc(12.5px*var(--fs));font-weight:700;white-space:nowrap}
+.yt.on{min-height:calc(34px*max(1,var(--fs)));font-size:calc(14px*var(--fs));font-weight:800}
+.yt::after{content:"";position:absolute;inset:-14px 0 0}
+.yt.c0{background:#3f6f5e}.yt.c1{background:#4f6d8a}.yt.c2{background:#8a5560}.yt.c3{background:#6b5f86}.yt.add{background:#8a6a4a}.ytabs+.card{margin-top:0!important;border-top:4px solid var(--yc,#3f6f5e)!important;border-top-left-radius:0!important;border-top-right-radius:0!important}.ytabs.k1+.card{--yc:#4f6d8a}.ytabs.k2+.card{--yc:#8a5560}.ytabs.k3+.card{--yc:#6b5f86}
+.yt .ic{width:calc(12px*var(--fs));height:calc(12px*var(--fs))}
 </style>
 </head>
 <body>
@@ -1979,7 +1986,7 @@ function renderCal(){
   const dd=next?Math.round((new Date(next.d)-new Date(today))/864e5):null;
   const place=venue&&venue.name?venue.name.replace(/\s*\(.*\)/,''):'';
   let h=`<div class="hero">${next?`<div class="row between"><div><div class="hl">다음 모임 · ${esc(meetName(next))}</div><div class="ht-b">${+next.d.slice(5,7)}월 ${+next.d.slice(8)}일 (${'일월화수목금토'[dowOf(next.d)]}) ${esc(String(next.time||'').split('~')[0].trim())}</div><div class="hl">${esc(place)}</div></div><div class="hd">${dd===0?'오늘':'D-'+dd}</div></div>`:`<div class="ht-b">예정된 모임이 없어요</div>${VIEWER?'':'<div class="hl">아래에서 다음 연도 일정표를 추가해 주세요</div>'}`}</div>`;
-  const yearChips=`<div class="chips yr">${years.map(y=>`<button class="chip ${y===String(calYear)?'on':''}" data-year="${y}" aria-pressed="${y===String(calYear)}">${y}년</button>`).join('')}${VIEWER?'':`${ib('plus','새 연도','id="btnNewYear"')}`}</div>`;
+  const yearChips=`<div class="ytabs k${Math.max(0,years.indexOf(String(calYear)))%4}" role="group" aria-label="연도 고르기">${years.map((y,i)=>`<button class="yt c${i%4} ${y===String(calYear)?'on':''}" data-year="${y}" aria-pressed="${y===String(calYear)}">${y}년</button>`).join('')}${VIEWER?'':`<button class="yt add" id="btnNewYear">${ic('plus')}새 연도</button>`}</div>`;
   // 월 달력
   const y=+calYear,m=calMonth;const first=new Date(y,m-1,1);const days=new Date(y,m,0).getDate();const st=first.getDay();
   const cells=[],inMonth=[];for(let i=0;i<st;i++)cells.push('<span class="d o"></span>');
@@ -1998,7 +2005,7 @@ function renderCal(){
     ${show?`<div class="box" aria-live="polite">${dayBox(show)}</div>`:''}</div>${yearChips}`;
   // 정기모임 일정표 (연도별 · 제목을 누르면 접기/펼치기)
   const fold=schedFold();const md=d=>d?esc(d.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')):'-';
-  years.forEach(yy=>{const s2=scheds[yy];if(!s2)return;const closed=!!fold[yy];
+  [...years].sort((a,b)=>(b===String(calYear))-(a===String(calYear))).forEach(yy=>{const s2=scheds[yy];if(!s2)return;const closed=!!fold[yy];
     h+=`<div class="card sched ${yy===String(calYear)?'cur':''}"><div class="row between" style="gap:8px"><button class="sched-t" data-fold="${esc(yy)}" aria-expanded="${!closed}"><h2>${esc(schedTitle(s2,yy))}</h2>${ic('chevron-down')}</button>${VIEWER?'':`<span class="ibs sm">${ib('edit','수정',`data-esched="${esc(yy)}"`)}</span>`}</div>
     ${closed?'':`<p class="sub">매월 3째주 화요일 · ${esc(s2.time||'')} · 연 ${s2.rounds.reduce((a,r)=>a+(r.main?1:0)+(r.sub?1:0),0)}회 ${s2.rounds.length}라운드</p>
     <table class="rt"><tr><th>라운드</th><th>주모임</th><th>부모임</th></tr>${s2.rounds.map((r,i)=>`<tr><th>${i+1}R</th>${r.sub?`<td class="m ${done.has(r.main)?'done':''}">${md(r.main)}</td><td class="s ${done.has(r.sub)?'done':''}">${md(r.sub)}</td>`:`<td class="m ${done.has(r.main)?'done':''}" colspan="2">${md(r.main)}</td>`}</tr>`).join('')}</table>
@@ -2021,6 +2028,7 @@ function renderCal(){
       <p class="small muted hint" style="margin:8px 0 0">요금·운영시간은 바뀔 수 있어요. 출발 전 지도 앱에서 확인하세요.</p>`:''}
       ${VIEWER?'':`<p class="small muted hint" style="margin:${(venue.parking||[]).length?0:'8px'} 0 0">장소·주차장 정보는 설정에서 바꿀 수 있어요.</p>`}</div>`}
   el.innerHTML=h;
+  {const t=$('.ytabs',el),o=t&&$('.yt.on',t);if(o&&t.scrollWidth>t.clientWidth)t.scrollLeft=o.offsetLeft-t.offsetLeft-40}   // 연도가 많아지면 고른 연도가 보이게
   $$('[data-year]',el).forEach(b=>b.onclick=()=>{calYear=b.dataset.year;calMonth=null;calPick=null;renderCal()});
   $('#calPrev').onclick=()=>{calMonth--;if(calMonth<1){calMonth=12;calYear=String(+calYear-1)}calPick=null;if(!years.includes(String(calYear))){calYear=String(+calYear+1);calMonth=1}renderCal()};
   $('#calNext').onclick=()=>{calMonth++;if(calMonth>12){calMonth=1;calYear=String(+calYear+1)}calPick=null;if(!years.includes(String(calYear))){calYear=String(+calYear-1);calMonth=12}renderCal()};
@@ -2843,7 +2851,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-97 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-98 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

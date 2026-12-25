@@ -922,7 +922,7 @@ function persistSynced(){lsSet('mbclub.synced',JSON.stringify({api:API,rev:SYNC.
 function loadSynced(){try{const o=JSON.parse(lsGet('mbclub.synced')||'null');if(o&&o.api===API){SYNC.synced=o.synced||{};SYNC.rev=o.rev??-1}}catch(e){}}
 function setSync(st){SYNC.state=st;const b=$('#syncBadge');if(!b)return;
   if(st==='ok'&&SYNC.hasPin&&!pinKnownOk())st='view';
-  const m={local:['',''],view:['eye','보기 전용 · 눌러서 비밀번호 입력'],locked:['lock','비밀번호 확인 중'],ok:['cloud','공용 저장소와 맞춰져 있어요'],saving:['clock','저장 중…'],offline:['triangle-alert','인터넷 연결 안 됨 · 연결되면 자동 저장'],loading:['clock','불러오는 중…']}[st]||['',''];
+  const m={local:['',''],view:['',''],locked:['lock','비밀번호 확인 중'],ok:['',''],saving:['clock','저장 중…'],offline:['triangle-alert','인터넷 연결 안 됨 · 연결되면 자동 저장'],loading:['clock','불러오는 중…']}[st]||['',''];
   b.innerHTML=m[0]?ic(m[0]):'';b.title=m[1];b.setAttribute('aria-label',m[1]||'저장 상태');b.classList.toggle('hide',!m[0])}
 function schedulePush(){if(SYNC.timer===-1)return;clearTimeout(SYNC.timer);setSync('saving');SYNC.timer=setTimeout(pushNow,600)}
 async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer);SYNC.timer=null;if(!cloudOn())return;if(SYNC.busy){SYNC.timer=setTimeout(pushNow,400);return}
@@ -2707,7 +2707,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-82 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-83 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

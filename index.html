@@ -780,6 +780,8 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .yt .ic{width:calc(12px*var(--fs));height:calc(12px*var(--fs))}
 /* 지도 아이콘: 앱의 짙은 초록·금색 톤에 맞춰 채도를 낮춤 */
 .ib.naver .cir{background:#2f7a58;color:#fff}.ib.kakao .cir{background:#d6ae4e;color:#2b2000}.ib.tmap .cir{background:#5f5a86;color:#fff}
+/* 카톡·삭제 아이콘도 같은 톤으로 */
+.kc,.hsh,.ib.kko .cir,.btn.kko,.btn.kko:hover{background:#d6ae4e;color:#2b2000}.ib.del .cir{background:#a8504a}.ib.edit .cir{background:#4f6d8a}
 </style>
 </head>
 <body>
@@ -2597,7 +2599,7 @@ async function saveBlob(blob,name){
   const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name||'file';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
 async function downloadKey(key,name){const b=await getFileBlob(key);if(!b){toast('파일을 찾을 수 없어요');return}await saveBlob(b,name||'file')}
 function kindOf(name,type){const ext=(name.split('.').pop()||'').toLowerCase();
-  const map={pdf:['PDF','#d6403a'],docx:['DOCX','#2b5fb8'],doc:['DOC','#2b5fb8'],pptx:['PPTX','#d4692b'],ppt:['PPT','#d4692b'],xlsx:['XLSX','#1f7a45'],xls:['XLS','#1f7a45'],hwpx:['HWPX','#1d8fc9'],hwp:['HWP','#1d8fc9'],txt:['TXT','#5b6b64'],md:['MD','#5b6b64'],csv:['CSV','#1f7a45']};
+  const map={pdf:['PDF','#a8504a'],docx:['DOCX','#4f6d8a'],doc:['DOC','#4f6d8a'],pptx:['PPTX','#a86f45'],ppt:['PPT','#a86f45'],xlsx:['XLSX','#3f6f5e'],xls:['XLS','#3f6f5e'],hwpx:['HWPX','#4b7f95'],hwp:['HWP','#4b7f95'],txt:['TXT','#5b6b64'],md:['MD','#5b6b64'],csv:['CSV','#3f6f5e']};
   if(map[ext])return{ext,label:map[ext][0],color:map[ext][1]};
   if((type||'').startsWith('image/')||/^(jpe?g|png|gif|webp|heic|bmp)$/.test(ext))return{ext:'img',label:'사진',color:'#7a5ad6'};
   return{ext,label:(ext||'FILE').toUpperCase().slice(0,4),color:'#5b6b64'}}
@@ -2853,7 +2855,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-99 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-100 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

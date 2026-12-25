@@ -13,7 +13,13 @@
 <script>/* 카카오톡 안에서 열면 휴대폰의 Safari·Chrome으로 넘김 (주소 뒤의 공지·결과 표시까지 그대로). 한 번만 자동으로 하고, 안 되면 카톡 안에서 그대로 보임 */
 var IN_KAKAO=/KAKAOTALK/.test(navigator.userAgent);
 function openOutside(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
-if(IN_KAKAO)(function(){var k='mbclub.out';try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}openOutside()})();</script>
+if(IN_KAKAO)(function(){var k='mbclub.out';try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){return}window.OUT_NOW=1;openOutside()})();</script>
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<script>/* 화면을 그리는 동안 기록을 미리 받기 시작함 */
+const API_DEFAULT='https://script.google.com/macros/s/AKfycbymXJHPs2-zxKiGat4PnHqqoL3FNhvxuyRH5D8q-X44uY4xKov26a4FyB0LDywe2TJg/exec';
+var EARLY=null;(function(){try{if(/^#s=/.test(location.hash)||(IN_KAKAO&&window.OUT_NOW)||localStorage.getItem('mbclub.api')!==null)return;
+EARLY=fetch(API_DEFAULT+'?action=all',{redirect:'follow',cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null})}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -749,8 +755,20 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .re-help b{color:var(--ink)}.re-help p,.re-help .oi-lead,.re-help .oi-li,.re-help .oi-case{margin:4px 0 0;font-size:inherit;color:inherit}
 /* 개인전: 이름 줄과 테이블 사이 간격을 35% 줄임 (54px → 35px) */
 .ffa .pl{min-height:35px;padding:2px 0}.ffa .rk{height:26px}
-.tbl.tbl-ffa{padding:8px 0}.tbl.tbl-ffa>.small.b{margin-bottom:4px!important}.tbl.tbl-ffa .tbl-h{margin-bottom:6px}
+.tbl.tbl-ffa{padding:8px 0}.tbl.tbl-ffa .tbl-h{margin-bottom:6px}
 .ibs.act.end{margin:14px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
+/* 팀 카드 높이 20% 축소 */
+.team .th{min-height:calc(34px*max(1,var(--fs)))}.team .pl{min-height:calc(35px*max(1,var(--fs)));padding:2px 0}
+/* 대진 이름표: 초록 알약 */
+.ttag{margin:0 0 8px}.ttag span{display:inline-block;max-width:100%;box-sizing:border-box;padding:5px 14px;border-radius:16px;background:#0f6e4f;color:#fff;font-size:calc(13.5px*var(--fs));font-weight:700;line-height:1.35}
+/* 앞 경기 결과 */
+.pres{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:5px;background:#e4e8ec;color:#4d5a63;font-size:calc(10.5px*var(--fs));font-weight:600;line-height:1.4;letter-spacing:0;vertical-align:2px;white-space:nowrap}.pres.w{background:#fbe3a6;color:#5a3f00}
+.team.hasp .pl{gap:3px}.team.hasp .ns{letter-spacing:.06em;margin-right:0}.team.hasp .pres{margin-left:4px}.team.hasp .pl .nm{white-space:nowrap}
+.pres-n{margin:-4px 0 8px;font-size:calc(11.5px*var(--fs))}
+/* 차이 표시와 전환 버튼을 같은 크기로 */
+.chipz .pill,.chipz .btn.mini{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:calc(70px*var(--fs));min-height:0;height:calc(30px*max(1,var(--fs)));padding:0 8px;border-radius:8px;font-size:calc(12.5px*var(--fs));font-weight:700;line-height:1}
+.chipz .btn.mini{position:relative}.chipz .btn.mini::after{content:"";position:absolute;inset:-7px 0}
+.fresh1{font-size:calc(12px*var(--fs));color:var(--on-felt2)}
 </style>
 </head>
 <body>
@@ -794,6 +812,7 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 <input type="file" id="fileDoc" class="hide" multiple accept=".pdf,.docx,.pptx,.xlsx,.hwpx,.txt,.md,.csv,.hwp,.doc,.ppt,.xls,image/*">
 <input type="file" id="fileImport" class="hide" accept=".json,application/json">
 
+<script type="application/json" id="snap">{}</script>
 <script>
 'use strict';
 /* ============ 유틸 ============ */
@@ -893,7 +912,7 @@ const SCHED_2026={time:'19:10 ~ 22:40',rounds:[
   {main:'2026-02-24',sub:'2026-03-17'},{main:'2026-05-26',sub:'2026-04-21'},{main:'2026-06-16',sub:'2026-07-21'},
   {main:'2026-08-18',sub:'2026-09-15'},{main:'2026-11-17',sub:'2026-10-20'},{main:'2026-12-15',sub:''}],flash:[],
   note:'4, 10월은 MB학교 기간이므로 5, 11월이 주모임\n7월은 MB당스 수련회로 물놀이 & 점심식사 & 당구 게임 등을 진행할 수 있으나, 여건상 부모임으로 진행'};
-const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 동대문구 답십리동 492-1 5층',near:'지하철 5호선 답십리역 인근',search:'답십리 123당구클럽',
+const VENUE_DEF={name:'123당구클럽 (답십리 123당구장)',addr:'서울 동대문구 답십리동 492-1 5층',near:'지하철 5호선 답십리역 인근',search:'서울 동대문구 답십리동 492-1',
   photo:'venue.jpg',parking:[{name:'용답동공영주차장',addr:'서울 동대문구 천호대로71길 29',info:'',walk:'220m 4분'}]};
 const RULE_DEF={tieBreak:true,assocAbsent:false,style:'mix',mixTol:100,subMin:4,win:5,lose:3,ranks:[5,4,3,3],noGame:1,absentPerGame:1,gamesPerDay:2,preJoinMode:'fixed',preJoinPts:4,excludeAfter:3,doubleMonths:[12],doubleMult:2,r2mode:'result'};
 function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().getFullYear(),totalMeetings:12,shareBase:'',
@@ -901,7 +920,9 @@ function defaultState(){return{v:1,clubName:'MB당스클럽',season:new Date().g
   rules:clone(RULE_DEF),
   meetings:[],draft:null,rulesText:DEFAULT_RULES,ruleFiles:[],albums:[],schedules:{'2026':clone(SCHED_2026)},venue:clone(VENUE_DEF)}}
 let S;
-function load(){try{const raw=lsGet(KEY);S=raw?JSON.parse(raw):defaultState()}catch(e){S=defaultState()}
+/* 처음 여는 휴대폰: 앱에 함께 담아 둔 순위 기록(#snap)을 먼저 보여 주고, 최신 기록이 오면 바꿈 */
+function snapState(){try{return API===API_DEFAULT?stateFromData(JSON.parse($('#snap').textContent)):defaultState()}catch(e){return defaultState()}}
+function load(){try{const raw=lsGet(KEY);S=raw?JSON.parse(raw):snapState()}catch(e){S=snapState()}
   migrate()}
 function migrate(){
   const d=defaultState();for(const k in d)if(S[k]===undefined)S[k]=d[k];
@@ -922,9 +943,8 @@ let SAVES=0;
 function save(){SAVES++;lsSet(KEY,JSON.stringify(S));if(cloudOn())schedulePush()}
 
 /* ============ 공용 저장소 (구글 Apps Script) 동기화 ============ */
-const API_DEFAULT='https://script.google.com/macros/s/AKfycbymXJHPs2-zxKiGat4PnHqqoL3FNhvxuyRH5D8q-X44uY4xKov26a4FyB0LDywe2TJg/exec';
 let API=(lsGet('mbclub.api')??API_DEFAULT)||'';
-const SYNC={synced:{},rev:-1,timer:null,busy:false,state:'local',needRender:false,hasPin:false};
+const SYNC={first:true,synced:{},rev:-1,timer:null,busy:false,state:'local',needRender:false,hasPin:false};
 let PIN=lsGet('mbclub.pin')||'';const pinKnownOk=()=>lsGet('mbclub.pinok')==='1'&&!!PIN;
 function cloudOn(){return !!API&&!VIEWER}
 function rowsOf(st){const r={};const put=(c,id,d)=>{r[c+'\u0001'+id]={col:c,id:String(id),data:d}};
@@ -963,6 +983,7 @@ function setSync(st){SYNC.state=st;const b=$('#syncBadge');if(!b)return;
   b.innerHTML=m[0]?ic(m[0]):'';b.title=m[1];b.setAttribute('aria-label',m[1]||'저장 상태');b.classList.toggle('hide',!m[0])}
 function schedulePush(){if(SYNC.timer===-1)return;clearTimeout(SYNC.timer);setSync('saving');SYNC.timer=setTimeout(pushNow,600)}
 async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer);SYNC.timer=null;if(!cloudOn())return;if(SYNC.busy){SYNC.timer=setTimeout(pushNow,400);return}
+  if(SYNC.first){await pullNow();if(SYNC.first){setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}return}   // 최신 기록을 받기 전에는 올리지 않음 (옛 기록으로 덮어쓰기 방지)
   const cur=rowsOf(S);const ops=[];
   for(const k in cur){const j=JSON.stringify(cur[k].data);if(SYNC.synced[k]!==j)ops.push({col:cur[k].col,id:cur[k].id,data:cur[k].data,_j:j,_k:k})}
   for(const k in SYNC.synced)if(!cur[k]){const i=k.indexOf('\u0001');ops.push({col:k.slice(0,i),id:k.slice(i+1),del:true,_k:k})}
@@ -975,17 +996,19 @@ async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer)
   finally{SYNC.busy=false}}
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!$('.ov')||!!$('.lb')};
 async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');const n0=SAVES;
-  try{const j=await apiGet('action=all');const data=j.data||{};
+  try{let j=null;if(EARLY){const p=EARLY;EARLY=null;j=await p;if(j&&!j.ok)j=null;if(j&&'hasPin' in j)SYNC.hasPin=!!j.hasPin}
+    if(!j)j=await apiGet('action=all');const data=j.data||{},was1=SYNC.first;
     if(SAVES!==n0&&Object.keys(SYNC.synced).length)return;   // 받는 사이 이 휴대폰에서 고친 게 있으면 먼저 보내고 다시 받음
-    if(!Object.keys(data).length){SYNC.busy=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
+    if(!Object.keys(data).length){SYNC.busy=false;SYNC.first=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
     const syn={};for(const c in data)for(const id in data[c])syn[c+'\u0001'+id]=JSON.stringify(data[c][id]);
-    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;SYNC.stale=false;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
-    if(JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
-  catch(e){console.warn(e);setSync('offline')}finally{SYNC.busy=false}}
+    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;SYNC.first=false;SYNC.stale=false;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
+    if(was1||JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
+  catch(e){console.warn(e);setSync('offline');if(SYNC.first&&(VIEW==='rank')&&!typing())render()}finally{SYNC.busy=false}}
 async function checkRemote(){if(!cloudOn()||SYNC.busy||SYNC.timer||document.hidden)return;
   try{const j=await apiGet('action=rev');if(SYNC.stale||j.rev!==SYNC.rev)await pullNow();else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
 async function startSync(){if(!cloudOn()){setSync('local');return}loadSynced();
-  if(Object.keys(SYNC.synced).length){await pushNow()}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
+  SYNC.first=!Object.keys(SYNC.synced).length;
+  if(!SYNC.first){const r0=SYNC.rev;await pushNow();if(SYNC.rev!==r0||SYNC.state!=='ok')EARLY=null}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
   await pullNow()}
 /* 자동 새로고침: 화면을 쓰는 중이거나 방금 바뀐 게 있으면 5초, 보고만 있으면 15초, 10분 넘게 안 만지면 30초마다 확인.
    (구글 무료 계정의 하루 읽기 한도 50,000번을 넘지 않게 나눔. 확인 한 번에 2번 읽음) */
@@ -1768,11 +1791,11 @@ function renderNoticeRead(el){const d=N_READ,n=savedNotice(d),e=eventOn(d);
   const wait=cloudOn()&&!SYNC.fresh&&SYNC.state!=='offline';if(!n&&wait)setTimeout(()=>{if(N_READ===d&&VIEW==='notice')renderNotice()},700);
   if(!n){el.innerHTML=`<div class="card"><h2>${wait?'공지를 불러오고 있어요…':'공지를 찾을 수 없어요'}</h2><p class="sub">${wait?'잠시만 기다려 주세요.':'공지가 아직 저장소에 올라오지 않았거나 지난 공지예요. 잠시 후 다시 불러오거나, 보낸 분께 공지 탭에서 저장됐는지 확인해 달라고 해 주세요.'}</p>${wait?'':'<button class="btn block" id="nRetry">다시 불러오기</button>'}</div>`;
     $('#nRetry')?.addEventListener('click',async()=>{SYNC.fresh=false;SYNC.state='loading';renderNotice();await pullNow();if(!SYNC.fresh)SYNC.fresh=true;if(N_READ)renderNotice()});return}
-  const q=S.venue&&(S.venue.search||S.venue.name),mp=q?mapQ(q):null,dd=daysTo(d);
+  const q=S.venue&&venueQ(S.venue),mp=q?mapQ(q):null,dd=daysTo(d);
   el.innerHTML=`<div class="card hero"><div class="small">${+d.slice(5,7)}월 모임 공지</div><div class="row between" style="align-items:flex-end;gap:12px"><div class="b n-when">${nDay(d)}${e?' '+esc(meetName(e)):''}</div><div class="score n-dd">${dd>0?'D-'+dd:dd===0?'오늘':'지남'}</div></div></div>
   <article class="card n-read">${noticeBody(n.a)}</article>
   ${n.b?sheetCard(d,n.b):''}
-  ${mp?`<div class="card"><h2>오시는 길</h2><p class="sub">${esc(S.venue.name)}${S.venue.addr?'<br>'+esc(S.venue.addr):''}</p><div class="ibs">${ib('naver','네이버 지도',`href="${esc(mp.naver)}"`)}${ib('kakao','카카오맵',`href="${esc(mp.kakao)}"`)}${ib('tmap','T맵',`data-tmap="${esc(S.venue.search||S.venue.addr)}"`)}</div></div>`:''}
+  ${mp?`<div class="card"><h2>오시는 길</h2><p class="sub">${esc(S.venue.name)}${S.venue.addr?'<br>'+esc(S.venue.addr):''}</p><div class="ibs">${ib('naver','네이버 지도',`href="${esc(mp.naver)}"`)}${ib('kakao','카카오맵',`href="${esc(mp.kakao)}"`)}${ib('tmap','T맵',`data-tmap="${esc(q)}"`)}</div></div>`:''}
   <div class="card"><button class="btn ghost block" id="nrEdit">${ic('pencil')}공지 만들기 화면으로</button></div>`;
   $$('[data-attk]',el).forEach(b=>b.onclick=()=>attPicker(d,b.dataset.attk));
   $('[data-attclr]',el)?.addEventListener('click',()=>clearAtt(d));
@@ -1787,13 +1810,15 @@ function nextMeeting(scheds){const today=todayStr();let next=null;
   return next}
 const daysTo=d=>Math.round((new Date(d)-new Date(todayStr()))/864e5);
 const meetName=e=>e.t==='flash'?'번개 모임':`${e.r}라운드 ${KIND[e.t]}`;
+const firstMsg=()=>!cloudOn()||!SYNC.first?'':SYNC.state==='offline'?'인터넷 연결 안 됨 · 지난 기록이에요':'최신 기록 확인 중…';
 function renderRank(){
   const seasons=VIEWER?[]:allSeasons();if(!rankSeason||!seasons.includes(String(rankSeason)))rankSeason=String(S.season);
   const sm=VIEWER||buildSummary(rankSeason);const el=$('#v-rank');
   const done=sm.dates.length,total=sm.total;
   const rows=sm.rows.filter(r=>r.per.some(x=>x));const ranked=rows.filter(r=>r.rank),ex=rows.filter(r=>!r.rank);
   let h=`<section class="hero">${seasons.length>1?`<div class="chips">${seasons.map(y=>`<button class="chip ${y===String(rankSeason)?'on':''}" data-rs="${y}" aria-pressed="${y===String(rankSeason)}">${y}${y===String(S.season)?' 현재':''}</button>`).join('')}</div>`:''}
-    <div class="board-h"><h2>${esc(sm.season)} 시즌 순위${String(sm.season)!==String(S.season)&&!VIEWER?' (지난 시즌)':''}</h2></div>`;$('#btnKakao').classList.toggle('hide',!rows.length);
+    <div class="board-h"><h2>${esc(sm.season)} 시즌 순위${String(sm.season)!==String(S.season)&&!VIEWER?' (지난 시즌)':''}</h2>${firstMsg()?`<span class="fresh1" role="status">${firstMsg()}</span>`:''}</div>`;$('#btnKakao').classList.toggle('hide',!rows.length);
+  if(!rows.length&&firstMsg()){el.innerHTML=h+`<div class="board-empty"><p>${SYNC.state==='offline'?'인터넷에 연결되면 순위가 나와요.':'순위를 불러오고 있어요…'}</p></div></section>`;bindRank(sm);return}
   if(!rows.length){h+=`<div class="board-empty"><p>아직 기록된 모임이 없어요.<br>${VIEWER?'첫 모임이 끝나면 순위가 여기에 나와요.':'첫 모임을 마치고 저장하면 순위가 여기에 나와요.'}</p>${VIEWER?'':`<button class="btn gold lg block" data-goto="today">오늘 모임 시작하기</button>`}</div></section>`;el.innerHTML=h;bindRank(sm);return}
   const meta=r=>`${r.dama}${r.removed?' · 탈퇴':''} · 출석 ${r.attend} · 승 ${r.wins}`;
   const gap=s=>/^[가-힣]{2,4}$/.test(s)?[...s].join(' '):s;
@@ -1933,6 +1958,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tmap]');if
   let gone=false;const h=()=>{if(document.hidden)gone=true};document.addEventListener('visibilitychange',h);
   location.href='tmap://search?name='+encodeURIComponent(b.dataset.tmap);
   setTimeout(()=>{document.removeEventListener('visibilitychange',h);if(!gone&&!document.hidden)toast('T맵 앱이 설치돼 있어야 열려요',2600)},1800)});
+/* 모임 장소 지도 검색어. 예전 검색어(답십리 123당구클럽)는 지도에서 다른 곳(답십리동 132-1)으로 열려서 주소로 바꿔 찾음 */
+const venueQ=v=>{const q=String(v.search||'').trim();return q&&q!=='답십리 123당구클럽'?q:String(v.addr||'').replace(/\s*(지하\s*)?\d+층.*$/,'').trim()||v.name||''};
 const mapQ=q=>({naver:'https://map.naver.com/p/search/'+encodeURIComponent(q),kakao:'https://map.kakao.com/link/search/'+encodeURIComponent(q)});
 function renderCal(){
   const el=$('#v-cal');const scheds=VIEWER?(VIEWER.sched?{[VIEWER.season]:VIEWER.sched}:{}):S.schedules;
@@ -1980,10 +2007,10 @@ function renderCal(){
     <li>7월 부모임은 MB당스 수련회(물놀이·점심식사·당구 게임 등)로 진행할 수 있어요.</li>
     <li><b>번개 모임</b>은 친선 경기로, 승점은 반영하지 않아요.</li>
     <li>12월 주모임은 모든 게임 점수 <b>${num(R?.doubleMult,2)}배</b> 미션!</li></ol></div>`;
-  if(venue){const q=mapQ(venue.search||venue.addr);
+  if(venue){const q=mapQ(venueQ(venue));
     h+=`<div class="card"><h2>모임 장소</h2><div class="v-top"><div class="grow"><div class="b" style="font-size:calc(17px*var(--fs));margin-top:6px">${esc(venue.name)}</div>
       <div class="small" style="margin-top:2px">${esc(venue.addr)}</div>${venue.near?`<div class="small muted">${esc(venue.near)}</div>`:''}</div>${venue.photo?`<a class="v-photo" href="${esc(venue.photo)}" target="_blank" rel="noopener" aria-label="건물 사진 크게 보기"><img src="${esc(venue.photo)}" alt="${esc(venue.name)} 건물 모습" loading="lazy"></a>`:''}</div>
-      <div class="ibs">${ib('naver','네이버 지도',`href="${q.naver}"`)}${ib('kakao','카카오맵',`href="${q.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(venue.search||venue.addr)}"`)}${ib('copy','주소 복사','id="btnCopyAddr"')}</div>
+      <div class="ibs">${ib('naver','네이버 지도',`href="${q.naver}"`)}${ib('kakao','카카오맵',`href="${q.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(venueQ(venue))}"`)}${ib('copy','주소 복사','id="btnCopyAddr"')}</div>
       ${(venue.parking||[]).length?`<hr class="sep"><div class="b small" style="margin-bottom:6px">인근 공영주차장</div>${byWalk(venue.parking).map(pk=>{const pq=mapQ(pk.search||pk.name);return`<div style="padding:8px 0;border-top:1px solid #f0f3f1"><div class="row between" style="gap:8px"><span class="b" style="font-size:calc(14px*var(--fs))">${esc(pk.name)}${pk.walk?` <span class="walk">(${esc(walkTxt(pk.walk))})</span>`:''}</span><span class="ibs sm">${ib('naver','네이버',`href="${pq.naver}"`)}${ib('kakao','카카오',`href="${pq.kakao}"`)}${ib('tmap','T맵',`data-tmap="${esc(pk.search||pk.name)}"`)}</span></div><div class="small muted">${esc(pk.addr)}${pk.info?' · '+esc(pk.info):''}</div></div>`}).join('')}
       <p class="small muted hint" style="margin:8px 0 0">요금·운영시간은 바뀔 수 있어요. 출발 전 지도 앱에서 확인하세요.</p>`:''}
       ${VIEWER?'':`<p class="small muted hint" style="margin:${(venue.parking||[]).length?0:'8px'} 0 0">장소·주차장 정보는 설정에서 바꿀 수 있어요.</p>`}</div>`}
@@ -2132,10 +2159,9 @@ function renderToday(){
         <p class="sub" style="margin:2px 0 10px">${roundPlayers(rd).length}명 · ${esc(mlabel)}${fr?' · 점수 미반영':''}</p>
         <div class="ibs act">${swapRound===ri?ib('ok','바꾸기 끝',`data-swap="${ri}"`):ib('swap','자리 바꾸기',`data-swap="${ri}"`)}${ib('kko','카톡 공유',`data-share="${ri}"`)}${ri>0&&RE_OPT===ri?ib('ok','고르기 끝',`data-reopt="${ri}" aria-expanded="true"`):ri>0?ib('shuf','다시 짜기',`data-reopt="${ri}" aria-expanded="false"`):ib('shuf','다시 짜기',`data-reshuffle="${ri}"`)}</div>
         ${ri>0&&RE_OPT===ri?reOptHTML(D,ri):''}
-        ${ri===0&&!done&&rd.tables.filter(t=>t.type==='team').length>=2?`<p class="small" style="margin:-4px 0 8px;color:var(--blue)">테이블이 끝나는 대로 결과를 눌러 주세요. 그 순서가 2경기 '끝난 순서 대결'에 쓰여요.</p>`:''}${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 한 사람을 누르면 <b>다마가 비슷한(±${Math.max(10,Math.round(num(S.rules.mixTol,100)/2))}) 다른 테이블 회원</b>이 점선으로 표시돼요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}
+        ${ri===0&&!done&&rd.tables.filter(t=>t.type==='team').length>=2?`<p class="small" style="margin:-4px 0 8px;color:var(--blue)">테이블이 끝나는 대로 결과를 눌러 주세요. 그 순서가 2경기 '끝난 순서 대결'에 쓰여요.</p>`:''}${swapRound===ri?`<div class="swapbar">바꿀 두 사람을 차례로 누르세요. 한 사람을 누르면 <b>다마가 비슷한(±${Math.max(10,Math.round(num(S.rules.mixTol,100)/2))}) 다른 테이블 회원</b>이 점선으로 표시돼요.</div>`:(done?'':`<p class="small muted" style="margin:-2px 0 8px">2:2는 이긴 팀을, 개인전은 <b>1등부터 차례로</b> 이름을 눌러 주세요</p>`)}${ri>0?`<p class="small muted pres-n">이름 옆 작은 글씨는 ${ri}경기 결과예요 (승·패는 팀전, 등수는 개인전)</p>`:''}
         ${rd.tables.map((t,ti)=>tableHTML(t,ti,ri)).join('')}
-        ${ri>0?`<div class="ibs act end">${ib('save',ri+1+'경기 저장',`data-saveround="${ri}"`)}</div>`:''}
-        ${ri>0?`<div style="text-align:right;margin-top:2px"><button class="btn danger sm" data-delround="${ri}"><svg class="ic" aria-hidden="true"><use href="#i-trash-2"/></svg>${ri+1}경기 삭제</button></div>`:''}</div>`});
+        ${ri>0?`<div class="ibs act end">${ib('save',ri+1+'경기 저장',`data-saveround="${ri}"`)}${ib('del',ri+1+'경기 삭제',`data-delround="${ri}"`)}</div>`:''}</div>`});
     // 다음 경기 패널
     const k=D.rounds.length+1;D.nextOut=(D.nextOut||[]).filter(id=>D.attendees.includes(id));
     const np=D.attendees.filter(id=>!D.nextOut.includes(id));const prevDone=D.rounds[D.rounds.length-1].tables.every(t=>tableDone(t)||!valid(t));
@@ -2242,22 +2268,26 @@ function D_tableOf(ri,id){const rd=S.draft&&S.draft.rounds[ri];if(!rd)return -1;
 function finishRank(ri,ti){const rd=S.draft&&S.draft.rounds[ri];if(!rd)return 0;const F=finishOrder(rd.tables);const i=F.findIndex(o=>o.i===ti);return i>=0&&rd.tables[ti].doneAt?i+1:0}
 let PV_SEL=null,OPT_INFO=false;   // OPT_INFO: 편성 방식 설명 펼침   // 미리보기에서 먼저 누른 사람
 const pvHint=()=>`<p class="small hint" style="margin:0 2px 10px;color:var(--blue)">이름 두 개를 차례로 누르면 두 사람 자리가 바뀌어요${PV_SEL?` · <b>${esc(mName(PV_SEL))}</b> 선택됨 (다시 누르면 취소)`:''}</p>`;
+/* 2경기부터: 이름 옆에 바로 앞 경기 결과(승·패·등수). 미리보기(ri=-1)는 마지막 경기 기준 */
+function prevRes(ri,pv){const D=S.draft,k=ri>0?ri-1:ri===-1&&pv!=='p1'&&D?D.rounds.length-1:-1;const rd=D&&D.rounds[k];if(!rd)return{};
+  const o={n:k+1},R=rulesAt(D.date);rd.tables.forEach(t=>{const x=tableResult(t,R);for(const id in x)o[id]=x[id].label});return o}
 function tableHTML(t,ti,ri,ro,pv){
-  const done=!ro&&tableDone(t);const tag=t.tag?`<div class="small b" style="color:var(--blue);margin-bottom:6px">${esc(t.tag)}</div>`:'';
+  const done=!ro&&tableDone(t);const tag=t.tag?`<div class="ttag"><span>${esc(t.tag)}</span></div>`:'';
   const mini=(attr,label)=>ro?'':`<button class="btn ghost sm mini" ${attr}>${label}</button>`;
   const selT=swapRound===ri&&swapSel?D_tableOf(ri,swapSel):-1;
   const sug=id=>swapRound===ri&&swapSel&&id!==swapSel&&selT!==ti&&Math.abs(mDama(id)-mDama(swapSel))<=Math.max(10,Math.round(num(S.rules.mixTol,100)/2))?' sug':'';
+  const pr=prevRes(ri,pv),rs=id=>pr[id]?`<span class="pres ${/승|^1등/.test(pr[id])?'w':''}" title="${pr.n}경기 결과">${pr[id]}</span>`:'';
   const pvb=(id,inner)=>`<button class="pl ${PV_SEL===id?'sel':''}" data-pv="${pv}" data-pid="${esc(id)}">${inner}</button>`;
-  const pl=id=>ro?(pv?pvb(id,`<span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span>`):`<div class="pl"><span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span></div>`)
-    :`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}"><span class="nm">${en(mName(id))}</span><span class="dm">${mDama(id)}</span></button>`;
+  const pl=id=>ro?(pv?pvb(id,`<span class="nm">${en(mName(id))}${rs(id)}</span><span class="dm">${mDama(id)}</span>`):`<div class="pl"><span class="nm">${en(mName(id))}${rs(id)}</span><span class="dm">${mDama(id)}</span></div>`)
+    :`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}"><span class="nm">${en(mName(id))}${rs(id)}</span><span class="dm">${mDama(id)}</span></button>`;
   if(t.type==='team'){const sa=t.A.reduce((s,id)=>s+mDama(id),0),sb=t.B.reduce((s,id)=>s+mDama(id),0),diff=Math.abs(sa-sb);
     return`<div class="tbl ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.A.length===1?'1:1 대결':'2:2 겐페이'}</span>${!ro&&finishRank(ri,ti)?`<span class="pill gray" title="결과 입력 순서">${finishRank(ri,ti)}번째</span>`:''}</span>
-      <span class="row" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${t.A.length===1?'':mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
-      <div class="teams">${['A','B'].map(k=>`<div class="team ${!ro&&t.win===k?'win':!ro&&t.win?'lose':''}" ${ro?'':`data-win="${ri}:${ti}:${k}" role="button" tabindex="0"`}><div class="th"><span>${k}팀${!ro&&t.win===k?' 승':''}</span><span>합 ${k==='A'?sa:sb}</span></div>${t[k].map(pl).join('')}</div>`).join('<span class="vs">VS</span>')}</div></div>`}
+      <span class="row chipz" style="gap:5px"><span class="pill ${diff===0?'':diff>num(S.rules.mixTol,100)?'red':'gold'}">${diff===0?'다마 동일':'차이 '+diff}${diff>num(S.rules.mixTol,100)?' · 허용 초과':''}</span>${t.A.length===1?'':mini(`data-tmode="${ri}:${ti}"`,'개인전으로')}</span></div>
+      <div class="teams">${['A','B'].map(k=>`<div class="team ${pr.n?'hasp':''} ${!ro&&t.win===k?'win':!ro&&t.win?'lose':''}" ${ro?'':`data-win="${ri}:${ti}:${k}" role="button" tabindex="0"`}><div class="th"><span>${k}팀${!ro&&t.win===k?' 승':''}</span><span>합 ${k==='A'?sa:sb}</span></div>${t[k].map(pl).join('')}</div>`).join('<span class="vs">VS</span>')}</div></div>`}
   const order=ro?[]:(t.order||[]);
   return`<div class="tbl tbl-ffa ${done?'done':''}">${tag}<div class="tbl-h"><span class="row" style="gap:6px"><span class="tno">${ti+1}번 테이블</span><span class="b small">${t.players.length}인 개인전</span>${valid(t)?'':'<span class="pill red">3명 미만 · 점수 없음</span>'}</span>
-    <span class="row" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
-    <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${en(mName(id))}</span></span><span class="dm">${mDama(id)}</span>`;
+    <span class="row chipz" style="gap:5px">${order.length?mini(`data-reset="${ri}:${ti}"`,'순위 초기화'):''}${t.players.length===4?mini(`data-tmode="${ri}:${ti}"`,'2:2로'):''}</span></div>
+    <div class="ffa">${t.players.map(id=>{const r=order.indexOf(id)+1;const inner=`<span class="row" style="gap:8px;min-width:0"><span class="rk ${r?'r'+Math.min(r,4):''}">${r?r+'등':'-'}</span><span class="nm">${en(mName(id))}${rs(id)}</span></span><span class="dm">${mDama(id)}</span>`;
       return ro?(pv?pvb(id,inner):`<div class="pl">${inner}</div>`):`<button class="pl ${swapSel===id&&swapRound===ri?'sel':''}${sug(id)}" data-p="${esc(id)}" data-ri="${ri}" data-rank="${ri}:${ti}">${inner}</button>`}).join('')}</div></div>`}
 /* 팀 다마 합 차이 허용 범위 고르기 (설정의 mixTol 과 같은 값) */
 function tolOptHTML(sel){const v=num(S.rules.mixTol,100),mix=curStyle()==='mix';
@@ -2405,7 +2435,7 @@ function renderHistory(){
   if(histView==='season'){el.innerHTML=tabs+seasonStatsHTML(seasons);bindTop();bindSeasonStats(el);return}
   if(histView==='member'){el.innerHTML=tabs+memberHistHTML(seasons);bindTop();$$('[data-mh]',el).forEach(b=>b.onclick=()=>memberSeasonsModal(b.dataset.mh,seasons));return}
   const ms=sortedMeetings().filter(m=>yOf(m.date)===histYear);
-  if(!ms.length){el.innerHTML=tabs0+ychips+`<div class="card empty">${histYear}년에 저장된 모임 기록이 없어요.</div>`;bindTop();return}
+  if(!ms.length){el.innerHTML=tabs0+ychips+`<div class="card empty">${firstMsg()?'기록을 불러오고 있어요…':histYear+'년에 저장된 모임 기록이 없어요.'}</div>`;bindTop();return}
   el.innerHTML=tabs0+ychips+ms.map((m,i)=>({m,i})).reverse().map(({m,i})=>{
     const meta=meetMeta(m);const pts=meetingPoints(m,rulesAt(m.date),meta.round||1);const top=m.attendees.map(id=>({id,p:pts[id].p})).filter(o=>o.p!=null).sort((a,b)=>b.p-a.p)[0];
     return`<div class="hrow"><div class="hrow-top"><button data-open="${m.id}" aria-expanded="false" aria-controls="h-${m.id}">
@@ -2793,7 +2823,7 @@ function renderSettings(){
   <div class="card"><h2>모임 장소 · 주차</h2><p class="sub">달력 탭에 표시돼요</p>
     <div class="field"><label class="f">장소 이름</label><input id="vName" value="${esc(S.venue.name)}"></div>
     <div class="field"><label class="f">주소</label><input id="vAddr" value="${esc(S.venue.addr)}"></div>
-    <div class="row"><div class="field grow"><label class="f">찾아오는 길 (짧게)</label><input id="vNear" value="${esc(S.venue.near||'')}"></div><div class="field grow"><label class="f">지도 검색어</label><input id="vSearch" value="${esc(S.venue.search||'')}"></div></div>
+    <div class="row"><div class="field grow"><label class="f">찾아오는 길 (짧게)</label><input id="vNear" value="${esc(S.venue.near||'')}"></div><div class="field grow"><label class="f">지도 검색어</label><input id="vSearch" value="${esc(venueQ(S.venue))}"></div></div>
     <div class="field"><label class="f">주차장 (한 줄에 하나: 이름 | 주소 | 안내 | 도보 예: 220m 4분)</label><textarea id="vPark" rows="4" style="font-size:calc(14px*var(--fs))">${esc((S.venue.parking||[]).map(p=>[p.name,p.addr,p.info,p.walk||''].join(' | ').replace(/ \| $/,'')).join('\n'))}</textarea></div>
     <div class="row" style="gap:8px"><button class="btn ghost" id="vReset">기본값</button><button class="btn grow" id="vSave">장소 저장</button></div></div>
   <div class="card"><h2>휴대폰 홈 화면에 앱으로 추가</h2><p class="sub">인터넷 주소(예: Netlify)로 열었을 때 한 번만 해두면 앱처럼 아이콘으로 열려요</p>
@@ -2807,7 +2837,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-94 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-95 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
@@ -2932,7 +2962,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]
 $('#syncBadge').onclick=async()=>{if(SYNC.state==='view'||SYNC.state==='locked'){if(await askPin())setSync('ok');return}toast($('#syncBadge').title||'');await pushNow();await checkRemote()};
 $('#btnSettings').onclick=()=>{if(VIEWER)return;if(VIEW!=='settings')prevView=VIEW;go('settings')};
 async function boot(){
-  load();
+  load();if(cloudOn()){loadSynced();SYNC.first=!Object.keys(SYNC.synced).length}
   const m=location.hash.match(/#s=([A-Za-z0-9_-]+)/);
   if(m){try{VIEWER=await unpackSummary(m[1]);
       $('#viewerBanner').classList.remove('hide');$('#viewerBanner').innerHTML=`공유 받은 순위표예요 (보기 전용 · ${esc(VIEWER.dates.length?VIEWER.dates[VIEWER.dates.length-1]:'')} 기준)<br><span class="small">이름을 누르면 본인 점수를 자세히 볼 수 있어요.</span>`;

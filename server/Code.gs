@@ -63,12 +63,13 @@ function setup() {
 function doGet(e) {
   var a = (e && e.parameter && e.parameter.action) || 'all';
   try {
-    if (a === 'rev') return out_({ ok: true, rev: rev_(), hasPin: hasPin_() });
+    if (a === 'rev') return out_({ ok: true, rev: rev_(), hasPin: hasPin_(), cas: 1 });
     if (a === 'file') {
       var f = DriveApp.getFileById(e.parameter.id);
       var b = f.getBlob();
       return out_({ ok: true, type: b.getContentType(), name: f.getName(), b64: Utilities.base64Encode(b.getBytes()) });
     }
+    var rev = rev_();  // 내용보다 먼저 읽어야 그사이 바뀐 것을 놓치지 않음
     var vals = sheet_().getDataRange().getValues();
     var data = {};
     for (var i = 1; i < vals.length; i++) {
@@ -77,7 +78,7 @@ function doGet(e) {
       if (!data[col]) data[col] = {};
       try { data[col][id] = JSON.parse(json); } catch (x) {}
     }
-    return out_({ ok: true, rev: rev_(), hasPin: hasPin_(), data: data });
+    return out_({ ok: true, rev: rev, hasPin: hasPin_(), cas: 1, data: data });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   }
@@ -106,6 +107,8 @@ function doPost(e) {
       return out_({ ok: true });
     }
     if (req.action === 'batch') {
+      // 보낸 휴대폰이 본 것보다 새 기록이 있으면 덮어쓰지 않고 돌려보냄 (앱이 합쳐서 다시 보냄)
+      if (req.base != null && Number(req.base) !== rev_()) return out_({ ok: false, error: 'conflict', cas: 1 });
       var sh = sheet_();
       var vals = sh.getDataRange().getValues();
       var idx = {};

@@ -782,6 +782,8 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .ib.naver .cir{background:#2f7a58;color:#fff}.ib.kakao .cir{background:#d6ae4e;color:#2b2000}.ib.tmap .cir{background:#5f5a86;color:#fff}
 /* 카톡·삭제 아이콘도 같은 톤으로 */
 .hsh,.ib.kko .cir,.btn.kko,.btn.kko:hover{background:#d6ae4e;color:#2b2000}.ib.del .cir{background:#a8504a}.ib.edit .cir{background:#4f6d8a}
+/* 준회원 칸을 바로 위 안내 글씨에 가깝게 */
+.note.soft:has(+.rlist){padding-bottom:0}.note.soft+.rlist{margin-top:4px}
 </style>
 </head>
 <body>
@@ -959,20 +961,68 @@ function save(){SAVES++;lsSet(KEY,JSON.stringify(S));if(cloudOn())schedulePush()
 
 /* ============ 공용 저장소 (구글 Apps Script) 동기화 ============ */
 let API=(lsGet('mbclub.api')??API_DEFAULT)||'';
-const SYNC={first:true,synced:{},rev:-1,timer:null,busy:false,state:'local',needRender:false,hasPin:false};
+const SYNC={cas:false,saved:0,mine:[],echo:{},checked:0,first:true,synced:{},rev:-1,timer:null,busy:false,state:'local',needRender:false,hasPin:false};
 let PIN=lsGet('mbclub.pin')||'';const pinKnownOk=()=>lsGet('mbclub.pinok')==='1'&&!!PIN;
 function cloudOn(){return !!API&&!VIEWER}
+/* ---- 여러 명이 동시에 고쳐도 서로 지우지 않게 합치기 (b=고치기 전, l=이 휴대폰, r=공용 저장소) ---- */
+const jeq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const blankDraft=d=>!d||(!(d.attendees||[]).length&&!(d.rounds||[]).length&&!d.editingId);
+const mergeSet=(b,l,r)=>[...r.filter(x=>l.includes(x)||!b.includes(x)),...l.filter(x=>!r.includes(x)&&!b.includes(x))];
+function merge3(b,l,r,key){
+  if(jeq(l,r)||jeq(r,b))return l;if(jeq(l,b))return r;
+  if(key==='rounds'&&Array.isArray(l)&&Array.isArray(r)&&[...l,...r].some(x=>x&&x.tables))return mergeRounds(b,l,r);
+  if(l===undefined)return r;if(r===undefined)return l;   // 한쪽은 지우고 한쪽은 고쳤으면 고친 것을 남김
+  if(isObj(l)&&isObj(r)){const o={},B=isObj(b)?b:{};for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=merge3(B[k],l[k],r[k],k);if(v!==undefined)o[k]=v}return o}
+  if(Array.isArray(l)&&Array.isArray(r)){const B=Array.isArray(b)?b:[],all=[...B,...l,...r];
+    if(all.every(x=>typeof x==='string'))return mergeSet(B,l,r);
+    if(all.every(x=>isObj(x)&&(x.id||x.key))){const id=x=>String(x.id||x.key),f=(A,i)=>A.find(x=>id(x)===i);return mergeSet(B.map(id),l.map(id),r.map(id)).map(i=>merge3(f(B,i),f(l,i),f(r,i)))}
+    if(l.length===r.length&&B.length===l.length)return l.map((x,i)=>merge3(B[i],x,r[i]))}
+  return l}
+const tblKey=t=>t.type==='team'?'T'+t.A.join('+')+'/'+t.B.join('+'):'F'+(t.players||[]).join('+');
+const tblRes=t=>t?{win:t.win||null,order:t.order||[],doneAt:t.doneAt||0}:{win:null,order:[],doneAt:0};
+/* 경기 결과는 테이블 하나씩 따로 합침. 같은 테이블을 둘이 다르게 눌렀으면 나중에 끝낸 쪽 */
+function mergeRounds(b,l,r){b=Array.isArray(b)?b:[];const out=[];
+  for(let i=0;i<Math.max(l.length,r.length);i++){const B=b[i],L=l[i],R=r[i];
+    if(jeq(L,B)||!L){if(R&&!(!L&&jeq(R,B)))out.push(R);continue}if(jeq(R,B)||!R){if(!(!R&&jeq(L,B)))out.push(L);continue}
+    const st=x=>x?x.tables.map(tblKey).join('|'):'',base=st(R)!==st(B)?R:L,find=(x,k)=>x&&x.tables.find(t=>tblKey(t)===k);
+    const m=base===R?{...R}:{...merge3({...B,tables:0},{...L,tables:0},{...R,tables:0})};
+    m.tables=base.tables.map(t=>{const k=tblKey(t),lt=find(L,k),rt=find(R,k),lr=tblRes(lt),rr=tblRes(rt),br=tblRes(find(B,k));let w;
+      if(!lt||(rt&&jeq(lr,br)))w=rt;else if(!rt||jeq(rr,br))w=lt;
+      else if(!!lr.doneAt!==!!rr.doneAt)w=lr.doneAt?lt:rt;else if(lr.doneAt)w=lr.doneAt>rr.doneAt?lt:rt;else w=lr.order.length>rr.order.length?lt:rt;
+      const n={...t};['win','order','doneAt'].forEach(f=>{if(w&&w[f]!==undefined)n[f]=w[f];else delete n[f]});return n});
+    out.push(m)}
+  return out}
+/* 새 모임 번호: 날짜와 1경기 대진으로 정해서, 둘이 동시에 저장해도 같은 모임 하나가 됨 */
+function meetId(D){if(D.editingId)return D.editingId;const t=D.date+'|'+(D.rounds[0]?D.rounds[0].tables.map(tblKey).join('|'):D.attendees.slice().sort().join('+'));
+  let a=5381,b=52711;for(const c of t){const n=c.charCodeAt(0);a=(a*33^n)>>>0;b=(b*31+n)>>>0}return'g'+a.toString(36)+b.toString(36)}
+const draftId=d=>d?(d.editingId||'')+'|'+d.date:'';
+/* meet: 합쳐진 모임들, meet0: 고치기 전 모임들 */
+function mergeDraft(b,l,r,meet,meet0){
+  if(jeq(l,r)||jeq(r,b))return late(b,l,r,meet,meet0,l);if(jeq(l,b))return late(b,r,l,meet,meet0,r);
+  if(!l||!r){const o=l||r;if(blankDraft(b)||draftId(o)!==draftId(b))return o;return late(b,null,o,meet,meet0,null)}   // 한쪽이 저장(또는 취소)하는 사이 적은 결과는 저장된 모임에 더함
+  if(blankDraft(l))return r;if(blankDraft(r))return l;
+  if(draftId(l)!==draftId(r)&&!(blankDraft(b)&&!l.editingId&&!r.editingId))return(r.rounds||[]).length?r:l;
+  return merge3(blankDraft(b)?{}:b,l,r)}
+function late(b,nul,o,meet,meet0,ret){if(ret||!b||!o||jeq(o,b)||!meet)return ret;const id=meetId(o),m=meet[id];
+  if(m&&!jeq(m,meet0&&meet0[id])){const x=merge3({attendees:b.attendees,rounds:b.rounds},{attendees:o.attendees,rounds:o.rounds},{attendees:m.attendees,rounds:m.rounds});m.attendees=x.attendees;m.rounds=x.rounds}return ret}
+/* 화면이 잡고 있는 자료를 그대로 둔 채 내용만 바꿈 (창을 열어 둔 사이 바뀌어도 누른 것이 사라지지 않게) */
+function patchInto(t,n){
+  if(Array.isArray(t)&&Array.isArray(n)){const old=t.slice(),by=x=>isObj(x)&&(x.id||x.key);
+    const v=n.map((x,i)=>{const o=by(x)?old.find(y=>by(y)===by(x)):old[i];return same(o,x)?patchInto(o,x):x});t.length=0;v.forEach(x=>t.push(x));return t}
+  for(const k of Object.keys(t))if(!(k in n))delete t[k];
+  for(const k in n)t[k]=same(t[k],n[k])?patchInto(t[k],n[k]):n[k];return t}
+const same=(a,b)=>(isObj(a)&&isObj(b))||(Array.isArray(a)&&Array.isArray(b));
 function rowsOf(st){const r={};const put=(c,id,d)=>{r[c+'\u0001'+id]={col:c,id:String(id),data:d}};
   (st.members||[]).forEach(x=>put('members',x.id,x));(st.meetings||[]).forEach(x=>put('meetings',x.id,x));
   (st.albums||[]).forEach(x=>put('albums',x.id,x));(st.ruleFiles||[]).forEach(x=>put('ruleFiles',x.key,x));
-  const so={meta:{clubName:st.clubName,season:st.season,totalMeetings:st.totalMeetings,shareBase:st.shareBase},rules:st.rules,rulesText:{t:st.rulesText},schedules:st.schedules,venue:st.venue,draft:{d:st.draft||null}};
+  const so={meta:{clubName:st.clubName,season:st.season,totalMeetings:st.totalMeetings,shareBase:st.shareBase},rules:st.rules,rulesText:{t:st.rulesText},schedules:st.schedules,venue:st.venue,draft:Object.assign({d:blankDraft(st.draft)?null:st.draft},st.draftV?{v:st.draftV}:{})};
   for(const k in so)put('settings',k,so[k]);return r}
 function stateFromData(data){const st=defaultState();const v=c=>Object.values(data[c]||{});
   if(data.members)st.members=v('members').sort((a,b)=>(a.created||0)-(b.created||0));
   st.meetings=v('meetings');st.albums=v('albums');st.ruleFiles=v('ruleFiles').sort((a,b)=>(a.created||0)-(b.created||0));
   const s=data.settings||{};if(s.meta)Object.assign(st,s.meta);if(s.rules)st.rules=s.rules;if(s.rulesText)st.rulesText=s.rulesText.t;
-  if(s.schedules)st.schedules=s.schedules;if(s.venue)st.venue=s.venue;if(s.draft)st.draft=s.draft.d;return st}
-async function apiGet(q){const r=await fetch(API+(API.includes('?')?'&':'?')+q,{redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');if('hasPin' in j)SYNC.hasPin=!!j.hasPin;return j}
+  if(s.schedules)st.schedules=s.schedules;if(s.venue)st.venue=s.venue;if(s.draft){st.draft=s.draft.d;if(s.draft.v)st.draftV=s.draft.v}return st}
+async function apiGet(q){const r=await fetch(API+(API.includes('?')?'&':'?')+q,{redirect:'follow',cache:'no-store'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');if('hasPin' in j)SYNC.hasPin=!!j.hasPin;SYNC.cas=!!j.cas;return j}
 async function apiPost(body){body=Object.assign({pin:PIN},body);const txt=JSON.stringify(body);const r=await fetch(API,{method:'POST',body:txt,keepalive:document.hidden&&new Blob([txt]).size<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'});const j=await r.json();if(!j.ok)throw new Error(j.error||'api');return j}
 let pinAsking=null;
 function askPin(reason){if(pinAsking)return pinAsking;
@@ -989,46 +1039,95 @@ function askPin(reason){if(pinAsking)return pinAsking;
   return pinAsking}
 async function onPinRejected(){lsSet('mbclub.pinok','0');setSync('locked');
   const ok=await askPin(SYNC.hasPin?'모임 비밀번호가 맞지 않거나 아직 입력하지 않았어요. 수정한 내용을 저장하려면 비밀번호를 넣어 주세요.':undefined);
-  if(ok){pushNow()}else{SYNC.timer=null;toast('저장하지 않고 공용 데이터로 되돌렸어요 (보기 전용)',3000);SYNC.rev=-2;await pullNow();render()}}
+  if(ok){pushNow()}else{SYNC.timer=null;SYNC.saved=SAVES;SYNC.mine=[];SYNC.echo={};toast('저장하지 않고 공용 데이터로 되돌렸어요 (보기 전용)',3000);SYNC.rev=-2;await pullNow();render()}}
 function persistSynced(){lsSet('mbclub.synced',JSON.stringify({api:API,rev:SYNC.rev,synced:SYNC.synced}))}
 function loadSynced(){try{const o=JSON.parse(lsGet('mbclub.synced')||'null');if(o&&o.api===API){SYNC.synced=o.synced||{};SYNC.rev=o.rev??-1}}catch(e){}}
 function setSync(st){SYNC.state=st;const b=$('#syncBadge');if(!b)return;
   if(st==='ok'&&SYNC.hasPin&&!pinKnownOk())st='view';
   const m={local:['',''],view:['',''],locked:['lock','비밀번호 확인 중'],ok:['',''],saving:['clock','저장 중…'],offline:['triangle-alert','인터넷 연결 안 됨 · 연결되면 자동 저장'],loading:['clock','불러오는 중…']}[st]||['',''];
   b.innerHTML=m[0]?ic(m[0]):'';b.title=m[1];b.setAttribute('aria-label',m[1]||'저장 상태');b.classList.toggle('hide',!m[0])}
-function schedulePush(){if(SYNC.timer===-1)return;clearTimeout(SYNC.timer);setSync('saving');SYNC.timer=setTimeout(pushNow,600)}
+function schedulePush(){if(SYNC.timer===-1)return;clearTimeout(SYNC.timer);setSync('saving');SYNC.timer=setTimeout(pushNow,250)}
 async function pushNow(){if(SYNC.timer&&SYNC.timer!==-1)clearTimeout(SYNC.timer);SYNC.timer=null;if(!cloudOn())return;if(SYNC.busy){SYNC.timer=setTimeout(pushNow,400);return}
   if(SYNC.first){await pullNow();if(SYNC.first){setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}return}   // 최신 기록을 받기 전에는 올리지 않음 (옛 기록으로 덮어쓰기 방지)
-  const cur=rowsOf(S);const ops=[];
-  for(const k in cur){const j=JSON.stringify(cur[k].data);if(SYNC.synced[k]!==j)ops.push({col:cur[k].col,id:cur[k].id,data:cur[k].data,_j:j,_k:k})}
-  for(const k in SYNC.synced)if(!cur[k]){const i=k.indexOf('\u0001');ops.push({col:k.slice(0,i),id:k.slice(i+1),del:true,_k:k})}
-  if(!ops.length){setSync('ok');return}
-  SYNC.busy=true;const before=SYNC.rev;
-  try{const res=await apiPost({action:'batch',ops:ops.map(o=>o.del?{col:o.col,id:o.id,del:true}:{col:o.col,id:o.id,data:o.data})});
-    ops.forEach(o=>{if(o.del)delete SYNC.synced[o._k];else SYNC.synced[o._k]=o._j});SYNC.rev=res.rev;persistSynced();setSync('ok');
-    if(before>=0&&res.rev!==before+1){SYNC.stale=true;setTimeout(()=>pullNow(),300)}}  // 그사이 다른 회원이 바꾼 게 있으면 받아오기
+  SYNC.busy=true;let ok=false;
+  try{for(let n=0;n<6&&!ok;n++){
+      // 보내기 전에 다른 회원이 바꾼 것이 있는지 먼저 확인해 합침 (새 서버는 보낼 때 스스로 확인함)
+      if(!diffOps().length){ok=true;SYNC.saved=SAVES;break}
+      if(!SYNC.cas&&!(document.hidden&&Date.now()-SYNC.checked<15000)){const j=await apiGet('action=rev');SYNC.checked=Date.now();if(SYNC.stale||j.rev!==SYNC.rev){await pullMerge(j.rev);if(!SYNC.cas&&SYNC.rev!==j.rev)continue}}
+      const at=SAVES;let ops=diffOps();if(!ops.length){ok=true;SYNC.saved=at;break}
+      const dk='settings\u0001draft',dop=ops.find(o=>o._k===dk);
+      if(dop){const c=SYNC.seq=Math.max(SYNC.seq||0,S.draftV&&S.draftV[CID]||0)+1;S.draftV={...S.draftV,[CID]:c};lsSet(KEY,JSON.stringify(S));ops=diffOps();const q=ops.find(o=>o._k===dk);
+        SYNC.mine.push({c,base:JSON.parse(SYNC.synced[dk]||'{}').d||null,sent:JSON.parse(q._j).d||null});SYNC.mine=SYNC.mine.slice(-20)}
+      const before=SYNC.rev;let res;
+      try{res=await apiPost({action:'batch',base:before,ops:ops.map(o=>o.del?{col:o.col,id:o.id,del:true}:{col:o.col,id:o.id,data:JSON.parse(o._j)})})}
+      catch(e){if(e.message!=='conflict')throw e;SYNC.cas=true;await pullMerge();continue}
+      ops.forEach(o=>{const k=o._k,b=SYNC.synced[k],e=SYNC.echo[k];if(o.del||b===undefined||k===dk)delete SYNC.echo[k];
+        else SYNC.echo[k]={base:e&&Date.now()-e.t<20000?e.base:b,sent:o._j,t:Date.now()};
+        if(o.del)delete SYNC.synced[k];else SYNC.synced[k]=o._j});SYNC.rev=res.rev;SYNC.saved=at;SYNC.checked=changedAt=Date.now();persistSynced();ok=true;if(!SYNC.cas)pollSoon(2500);   // 보낸 것이 덮이지 않았는지 곧 다시 확인
+     
+      if(before>=0&&res.rev!==before+1){SYNC.stale=true;setTimeout(()=>pullNow(),300)}}   // 그 짧은 사이 다른 회원이 바꾼 게 있으면 받아오기
+    setSync(ok?'ok':'saving');if(!ok&&!SYNC.timer)SYNC.timer=setTimeout(pushNow,1500)}
   catch(e){console.warn(e);if(e.message==='pin'){SYNC.busy=false;SYNC.timer=-1;onPinRejected();return}setSync('offline');if(!SYNC.timer)SYNC.timer=setTimeout(pushNow,8000)}
   finally{SYNC.busy=false}}
+/* 이 휴대폰 번호(무작위): 내가 보낸 결과가 저장소에 남아 있는지 확인할 때 씀 */
+const CID=lsGet('mbclub.cid')||(()=>{const c=Math.random().toString(36).slice(2,7);lsSet('mbclub.cid',c);return c})();
+function diffOps(){const cur=rowsOf(S),ops=[];
+  for(const k in cur){const j=JSON.stringify(cur[k].data);if(SYNC.synced[k]!==j)ops.push({col:cur[k].col,id:cur[k].id,_j:j,_k:k})}
+  for(const k in SYNC.synced)if(!cur[k]){const i=k.indexOf('\u0001');ops.push({col:k.slice(0,i),id:k.slice(i+1),del:true,_k:k})}
+  return ops}
+/* 최신 기록을 받아 이 휴대폰에서 아직 못 보낸 것과 합침. 돌려주는 값: 화면이 바뀌었는지 */
+async function pullMerge(rev0,j){if(!j)j=await apiGet('action=all');const data=j.data||{};if(!Object.keys(data).length)return null;
+  const R={},syn={};for(const c in data)for(const id in data[c]){const k=c+'\u0001'+id;R[k]=data[c][id];syn[k]=JSON.stringify(data[c][id])}
+  // 방금(20초 안) 보낸 칸이 고치기 전 값으로 돌아가 있으면 동시에 저장하다 덮인 것이므로 다시 더함
+  let redo=false;if(!j.cas)for(const k in SYNC.echo){const e=SYNC.echo[k];if(Date.now()-e.t>20000||R[k]===undefined){delete SYNC.echo[k];continue}
+    if(syn[k]!==e.sent){const x=merge3(JSON.parse(e.base),R[k],JSON.parse(e.sent));if(!jeq(x,R[k])){R[k]=x;redo=true}}}
+  const dirty=SAVES!==SYNC.saved,cur=dirty?rowsOf(S):{},base=SYNC.first?(SYNC.ref0||{}):SYNC.synced,B=k=>base[k]===undefined?undefined:JSON.parse(base[k]);
+  const dk='settings\u0001draft',M={},put=(k,v)=>{const i=k.indexOf('\u0001'),c=k.slice(0,i);(M[c]=M[c]||{});if(v!==undefined)M[c][k.slice(i+1)]=v};
+  for(const k of new Set([...Object.keys(R),...Object.keys(cur)])){if(k===dk)continue;
+    const l=cur[k]&&cur[k].data;put(k,!dirty||(l===undefined?base[k]===undefined:JSON.stringify(l)===base[k])?R[k]:l===undefined&&syn[k]===base[k]?undefined:merge3(B(k),clone(l),R[k]))}
+  const meet0={};for(const k in base)if(k.startsWith('meetings\u0001'))meet0[k.slice(9)]=JSON.parse(base[k]);
+  const rd=R[dk]||{d:null},v={...(rd.v||{})};let d=rd.d||null;M.meetings=M.meetings||{};
+  // 내가 보낸 결과가 다른 휴대폰의 저장에 덮였으면 다시 더함
+  if(!rd.v)SYNC.mine=[];const lost=rd.v?SYNC.mine.filter(x=>x.c>(rd.v[CID]||0)):[];
+  if(lost.length)d=mergeDraft(lost[0].base,lost[lost.length-1].sent,d,M.meetings,{});
+  const relost=!jeq(d,rd.d||null);
+  if(dirty&&cur[dk]){const bd=(B(dk)||{}).d||null,l=clone(cur[dk].data.d)||null;if(!jeq(l,bd))d=mergeDraft(bd,l,d,M.meetings,meet0);
+    else if(!d&&bd)mergeDraft(bd,l,d,M.meetings,meet0)}
+  for(const c in S.draftV||{})v[c]=Math.max(v[c]||0,c===CID&&!SYNC.first?S.draftV[c]:0);
+  M.settings=M.settings||{};M.settings.draft=Object.assign({d},rd.v||Object.keys(v).length?{v}:{});
+  if(jeq(d,rd.d||null)&&R[dk])M.settings.draft=R[dk];
+  const N=stateFromData(clone(M));if(!N.draft&&S.draft&&blankDraft(S.draft))N.draft=S.draft;
+  const prevJ=JSON.stringify(S);if(N.draft===S.draft)N.draft=clone(S.draft);patchInto(S,N);
+  let need=relost||redo;for(const c in M)for(const id in M[c])if(JSON.stringify(M[c][id])!==syn[c+'\u0001'+id]){need=true;break}
+  for(const k in R){const i=k.indexOf('\u0001');if(!(k.slice(i+1) in (M[k.slice(0,i)]||{})))need=true}
+  migrate();SYNC.synced=syn;SYNC.rev=j.cas||rev0==null?j.rev:Math.min(rev0,j.rev);SYNC.fresh=true;SYNC.stale=!j.cas&&rev0==null;SYNC.first=false;SYNC.checked=Date.now();
+  if(need&&SYNC.saved===SAVES)SAVES++;if(!need)SYNC.saved=SAVES;
+  persistSynced();lsSet(KEY,JSON.stringify(S));const ch=JSON.stringify(S)!==prevJ;
+  if(ch){if(typing())SYNC.needRender=true;else setTimeout(()=>{if(typing())SYNC.needRender=true;else render()},0)}
+  return{changed:ch,need}}
 const typing=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!$('.ov')||!!$('.lb')};
-async function pullNow(){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');const n0=SAVES;
-  try{let j=null;if(EARLY){const p=EARLY;EARLY=null;j=await p;if(j&&!j.ok)j=null;if(j&&'hasPin' in j)SYNC.hasPin=!!j.hasPin}
-    if(!j)j=await apiGet('action=all');const data=j.data||{},was1=SYNC.first;
-    if(SAVES!==n0&&Object.keys(SYNC.synced).length)return;   // 받는 사이 이 휴대폰에서 고친 게 있으면 먼저 보내고 다시 받음
-    if(!Object.keys(data).length){SYNC.busy=false;SYNC.first=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
-    const syn={};for(const c in data)for(const id in data[c])syn[c+'\u0001'+id]=JSON.stringify(data[c][id]);
-    const prevJ=JSON.stringify(S);S=stateFromData(data);migrate();SYNC.synced=syn;SYNC.rev=j.rev;SYNC.fresh=true;SYNC.first=false;SYNC.stale=false;persistSynced();lsSet(KEY,JSON.stringify(S));setSync('ok');
-    if(was1||JSON.stringify(S)!==prevJ){if(typing())SYNC.needRender=true;else render()}}
+async function pullNow(rev0){if(!cloudOn()||SYNC.busy||SYNC.timer)return;SYNC.busy=true;if(SYNC.rev<0)setSync('loading');
+  try{let j=null;if(EARLY){const p=EARLY;EARLY=null;j=await p;if(j&&!j.ok)j=null;if(j){if('hasPin' in j)SYNC.hasPin=!!j.hasPin;SYNC.cas=!!j.cas}}
+    if(!j)j=await apiGet('action=all');const was1=SYNC.first;
+    if(!Object.keys(j.data||{}).length){SYNC.busy=false;SYNC.first=false;SYNC.synced={};SYNC.rev=j.rev;await pushNow();toast('공용 저장소를 이 휴대폰 데이터로 처음 채웠어요',3000);return}
+    const r=await pullMerge(rev0,j);setSync('ok');if(was1&&!r.changed){if(typing())SYNC.needRender=true;else render()}
+    if(r.need&&SYNC.timer===null){setSync('saving');SYNC.timer=setTimeout(pushNow,100)}}
   catch(e){console.warn(e);setSync('offline');if(SYNC.first&&(VIEW==='rank')&&!typing())render()}finally{SYNC.busy=false}}
+/* 저장 버튼처럼 꼭 최신이어야 할 때: 못 보낸 것을 보내고 최신 기록까지 받음 */
+async function syncNow(ms=6000){if(!cloudOn()||SYNC.timer===-1)return false;const run=async()=>{for(let i=0;i<40&&SYNC.busy;i++)await new Promise(r=>setTimeout(r,100));
+    await pushNow();if(SYNC.busy||SYNC.timer)return false;await checkRemote();return SYNC.state==='ok'};
+  return Promise.race([run(),new Promise(r=>setTimeout(()=>r(false),ms))])}
 async function checkRemote(){if(!cloudOn()||SYNC.busy||SYNC.timer||document.hidden)return;
-  try{const j=await apiGet('action=rev');if(SYNC.stale||j.rev!==SYNC.rev)await pullNow();else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
+  try{const j=await apiGet('action=rev');SYNC.checked=Date.now();if(SYNC.stale||j.rev!==SYNC.rev)await pullNow(j.rev);else if(SYNC.state==='offline')setSync('ok')}catch(e){setSync('offline')}}
 async function startSync(){if(!cloudOn()){setSync('local');return}loadSynced();
-  SYNC.first=!Object.keys(SYNC.synced).length;
+  SYNC.first=!Object.keys(SYNC.synced).length;SYNC.saved=SAVES;SYNC.ref0={};
+  if(SYNC.first){const c=rowsOf(S);for(const k in c)SYNC.ref0[k]=JSON.stringify(c[k].data)}else if(diffOps().length)SYNC.saved=-1;
   if(!SYNC.first){const r0=SYNC.rev;await pushNow();if(SYNC.rev!==r0||SYNC.state!=='ok')EARLY=null}   // 이 기기에서 못 보낸 변경이 있으면 먼저 보냄
   await pullNow()}
 /* 자동 새로고침: 화면을 쓰는 중이거나 방금 바뀐 게 있으면 5초, 보고만 있으면 15초, 10분 넘게 안 만지면 30초마다 확인.
    (구글 무료 계정의 하루 읽기 한도 50,000번을 넘지 않게 나눔. 확인 한 번에 2번 읽음) */
 let touchedAt=Date.now(),changedAt=0,pollT=null,polling=false;
-const pollGap=()=>{const n=Date.now();return n-touchedAt<60000||n-changedAt<60000?5000:n-touchedAt<600000?15000:30000};
+const pollGap=()=>{const n=Date.now();return n-touchedAt<60000||n-changedAt<60000?(document.getElementById('app').dataset.v==='today'&&n-touchedAt<60000?3000:5000):n-touchedAt<600000?15000:30000};
 function pollSoon(ms=pollGap()){clearTimeout(pollT);pollT=document.hidden?null:setTimeout(pollNow,ms)}
 async function pollNow(){if(polling)return;polling=true;const r0=SYNC.rev;
   try{await Promise.race([checkRemote(),new Promise(r=>setTimeout(r,12000))])}finally{polling=false;if(r0>=0&&SYNC.rev!==r0)changedAt=Date.now();if(SYNC.needRender&&!typing()){SYNC.needRender=false;render()}pollSoon()}}
@@ -2424,15 +2523,22 @@ function swapPlayers(rd,a,b){
   const loc=id=>{for(const t of rd.tables){if(t.type==='team'){for(const k of['A','B']){const i=t[k].indexOf(id);if(i>=0)return{t,arr:t[k],i}}}else{const i=t.players.indexOf(id);if(i>=0)return{t,arr:t.players,i}}}};
   const x=loc(a),y=loc(b);if(!x||!y)return;x.arr[x.i]=b;y.arr[y.i]=a;
   [x.t,y.t].forEach(t=>{if(t.type==='team')t.win=null;else t.order=[]})}
-async function saveMeeting(){
-  const D=S.draft;if(!D.attendees.length){toast('참석자를 선택해 주세요');return}
+let savingMeet=false;
+async function saveMeeting(){if(savingMeet)return;savingMeet=true;try{await saveMeeting1()}finally{savingMeet=false}}
+async function saveMeeting1(){
+  if(!S.draft.attendees.length){toast('참석자를 선택해 주세요');return}
+  // 다른 회원이 방금 적은 결과까지 받은 뒤 저장. 이미 저장했으면 두 번 저장하지 않음
+  const id0=meetId(S.draft),done=()=>{if(S.draft&&!blankDraft(S.draft))return false;swapRound=-1;attOpen=false;toast(S.meetings.some(m=>m.id===id0)?'다른 회원이 이미 저장했어요. 기록은 하나만 남아요':'다른 회원이 오늘 모임을 정리했어요',3500);go('rank');return true};
+  if(cloudOn()){toast('다른 회원이 적은 결과를 확인하는 중…');await syncNow();if(done())return}
+  const D=S.draft;
   const dup=S.meetings.find(m=>m.date===D.date&&m.id!==D.editingId);
   if(dup&&!(await ask(`${D.date}에 이미 저장된 모임이 있어요. 같은 날짜로 하나 더 저장할까요?`)))return;
-  const rec={id:D.editingId||uid('g'),date:D.date,attendees:D.attendees.slice(),rounds:clone(D.rounds),created:Date.now()};
+  if(S.draft!==D){if(!done())renderToday();return}
+  const rec={id:meetId(D),date:D.date,attendees:D.attendees.slice(),rounds:clone(D.rounds),created:Date.now()};
   if(D.double===true||D.double===false)rec.double=D.double;
   rec.dama={};D.attendees.forEach(id=>rec.dama[id]=mDama(id));
   const meta=D.kind?{kind:D.kind,round:D.kind==='flash'?0:(D.round||1)}:autoMeta(D.date,D.editingId);rec.kind=meta.kind;rec.round=meta.round;
-  if(D.editingId){const i=S.meetings.findIndex(m=>m.id===D.editingId);if(i>=0){rec.created=S.meetings[i].created;S.meetings[i]=rec}else S.meetings.push(rec)}else S.meetings.push(rec);
+  if(D.editingId){const i=S.meetings.findIndex(m=>m.id===D.editingId);if(i>=0){rec.created=S.meetings[i].created;S.meetings[i]=rec}else S.meetings.push(rec)}else{const i=S.meetings.findIndex(m=>m.id===rec.id);if(i>=0)S.meetings[i]=rec;else S.meetings.push(rec)}
   S.draft=null;swapRound=-1;attOpen=false;save();toast('모임 결과를 저장했어요! 순위에 반영됐어요 ',2600);go('rank')}
 
 /* ============ 3. 기록 ============ */
@@ -2855,7 +2961,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-101 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-102 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

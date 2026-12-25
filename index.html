@@ -1300,11 +1300,11 @@ function makeWLRound(D,P,solo){if(wlCheck(D,P,solo))return null;
 // 겐페이가 3개(홀수)일 때 승자팀끼리 · 패자팀끼리
 //  먼저 끝난 승자팀끼리 / 남은 승자팀 vs 개인전 1위 2명 / 패자팀끼리 / 개인전 2위끼리 1:1 / 남은 패자팀은 나머지 개인전 회원과
 const teamCount=D=>lastTables(D).filter(t=>t.type==='team').length;
-function wlOddCheck(D,P){const G=lastTables(D).filter(t=>t.type==='team'),S2=new Set(P);
+function wlOddCheck(D,P,solo){const G=lastTables(D).filter(t=>t.type==='team'),S2=new Set(P);
   if(G.some(t=>t.A.length!==2))return'1경기 겐페이가 모두 2:2일 때 쓸 수 있어요';
   if(!G.every(t=>[...t.A,...t.B].every(id=>S2.has(id))))return'1경기 겐페이 인원이 모두 2경기에 나와야 해요';
-  return makeWLOdd(D,P)?'':'겐페이 밖의 인원으로는 남은 조를 짤 수 없어요'}
-function makeWLOdd(D,P){const F=finishOrder(lastTables(D)).map(o=>({W:o.t.win==='A'?o.t.A:o.t.B,L:o.t.win==='A'?o.t.B:o.t.A}));
+  return makeWLOdd(D,P,solo)?'':'겐페이 밖의 인원으로는 남은 조를 짤 수 없어요'}
+function makeWLOdd(D,P,loserSolo){const F=finishOrder(lastTables(D)).map(o=>({W:o.t.win==='A'?o.t.A:o.t.B,L:o.t.win==='A'?o.t.B:o.t.A}));
   if(F.length<3||F.length%2===0)return null;const S2=new Set(P),inG=new Set(F.flatMap(o=>[...o.W,...o.L]));if(![...inG].every(id=>S2.has(id)))return null;
   const rk={};lastTables(D).filter(t=>t.type!=='team').forEach(t=>t.order.forEach((id,i)=>{if(S2.has(id))rk[id]=i}));
   const solo=shuffle(P.filter(id=>!inG.has(id))).sort((a,b)=>(rk[a]??99)-(rk[b]??99));
@@ -1313,6 +1313,10 @@ function makeWLOdd(D,P){const F=finishOrder(lastTables(D)).map(o=>({W:o.t.win===
   let rest=solo,l=null;
   if(solo.length>=2&&rk[solo[1]]!=null){const t=solo.slice(0,2);rest=solo.slice(2);out.push({...teamPair(w,t),tag:`남은 승자팀 vs 개인전 ${nm(t)}`});l=L.pop()}
   else out.push({...teamPair(w,L.shift()),tag:'남은 승자팀 vs 다른 테이블 패자팀'});
+  // 승끼리+패개인: 패자는 모두 남은 개인전 회원과 섞어 개인전 (같은 패자팀 두 명은 되도록 다른 조)
+  if(loserSolo){const ls=[...(l?[l]:[]),...L].flat(),sz=soloSizes(ls.length+rest.length);if(!sz)return null;
+    const T=sz.map(n=>({n,ids:[]}));ls.forEach((id,i)=>T[i%T.length].ids.push(id));let k=0;T.forEach(t=>{while(t.ids.length<t.n)t.ids.push(rest[k++])});
+    T.forEach(t=>out.push({...ffa(t.ids),tag:'패자 개인전'}));return out}
   for(let i=0;i<L.length;i+=2)out.push({...teamPair(L[i],L[i+1]),tag:'패자팀끼리'});
   // 개인전 2위끼리: 2명이면 1:1, 3명 이상이면 개인전 (남은 패자팀이 2명만 남게 되면 묶지 않음)
   const second=rest.filter(id=>rk[id]===1),others=rest.filter(id=>rk[id]!==1),left=l?l.length:0;
@@ -1393,7 +1397,7 @@ const METHODS={
   finish:{name:'끝난 순서 대결',short:'끝난 순서',desc:'1경기 결과를 입력한 순서를 끝난 순서로 봐요. 먼저 끝난 두 테이블 승자끼리 · 마지막 테이블 승자 vs 첫 테이블 패자 · 나머지 두 패자끼리 (6/16 방식)',needPrev:true,make:(D,P)=>makeFinishRound(D,P),
     whyNot:(D,P)=>{const tm=D.rounds[D.rounds.length-1].tables.filter(t=>t.type==='team'&&valid(t)).length;return tm<2||tm>3?'앞 경기에 2:2 테이블이 2~3개일 때 쓸 수 있어요':'앞 경기 2:2 인원이 모두 참가해야 해요'}},
   winlose:{name:'승자팀끼리 · 패자팀끼리',short:'승끼리·패끼리',desc:'1경기 겐페이 승자팀끼리, 패자팀끼리 다시 겐페이 (8/18·5/26 방식). 겐페이가 3개면 남은 승자팀은 개인전 1위 2명과 겐페이, 개인전 2위끼리는 1:1, 남은 패자팀은 나머지 개인전 회원과 붙어요',needPrev:true,make:(D,P)=>teamCount(D)===3?makeWLOdd(D,P):makeWLRound(D,P,false),whyNot:(D,P)=>teamCount(D)===3?wlOddCheck(D,P):wlCheck(D,P,false).replace('2개 또는 4개','2~4개')},
-  winsolo:{name:'승자팀끼리 + 패자 개인전',short:'승끼리+패개인',desc:'승자팀끼리 겐페이, 패자 4명(+나머지)은 개인전 (9/15·11/17 방식)',needPrev:true,make:(D,P)=>makeWLRound(D,P,true),whyNot:(D,P)=>wlCheck(D,P,true)},
+  winsolo:{name:'승자팀끼리 + 패자 개인전',short:'승끼리+패개인',desc:'승자팀끼리 겐페이, 패자 4명(+나머지)은 개인전 (9/15·11/17 방식). 겐페이가 3개면 남은 승자팀은 개인전 1위 2명과 겐페이, 패자 6명은 나머지 개인전 회원과 개인전',needPrev:true,make:(D,P)=>teamCount(D)===3?makeWLOdd(D,P,true):makeWLRound(D,P,true),whyNot:(D,P)=>teamCount(D)===3?wlOddCheck(D,P,true):wlCheck(D,P,true).replace('2개 또는 4개','2~4개')},
   cross:{name:'조 순위 교차',short:'조 순위 교차',desc:'1경기 개인전 A·B조(3명) + 겐페이 C조일 때 (12/15 방식). D조: A·B조 1위 한 팀 vs C조 승자팀 / E조 개인전: A·B조 2위 + C조 패자 1명 / F조 개인전: A·B조 3위 + C조 패자 1명',needPrev:true,make:(D,P)=>makeCrossRound(D,P),whyNot:(D,P)=>crossCheck(D,P)},
   rank:{name:'등수끼리 개인전',short:'등수끼리',desc:'1경기가 모두 개인전일 때 1위끼리, 2위끼리, 3위끼리 모여요 (4/21 방식). 6명이면 1위 2명 + 2위 1명 / 나머지 3명 (7/21 방식, 올라갈 2위는 가위바위보로 바꿔도 돼요)',needPrev:true,make:(D,P)=>makeRankRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
   spread:{name:'등수 섞기',short:'등수 섞기',desc:'1경기가 모두 개인전일 때 조마다 1위·2위·3위가 한 명씩 들어가요. 등수끼리와 반대로 실력이 고르게 섞여요',needPrev:true,make:(D,P)=>makeSpreadRound(D,P),whyNot:(D,P)=>rankCheck(D,P)},
@@ -2791,7 +2795,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-92 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-93 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};

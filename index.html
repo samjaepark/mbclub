@@ -784,6 +784,14 @@ body.fs-xl .seg.tol{grid-template-columns:1.2fr 1fr 1fr 1fr .9fr;gap:1px}body.fs
 .hsh,.ib.kko .cir,.btn.kko,.btn.kko:hover{background:#d6ae4e;color:#2b2000}.ib.del .cir{background:#a8504a}.ib.edit .cir{background:#4f6d8a}
 /* 준회원 칸을 바로 위 안내 글씨에 가깝게 */
 .note.soft:has(+.rlist){padding-bottom:0}.note.soft+.rlist{margin-top:4px}
+/* 참석표: 칸마다 색 머리띠(누르는 곳) + 이름 칸 */
+.att{border-top:0;display:grid;gap:10px;margin-top:14px}
+.att-r{--c:#0c5a3e;display:block;min-height:0;padding:0;border:1.5px solid var(--c);border-radius:14px;overflow:hidden;background:#fff}
+.att-r.a-g{--c:#3f6283}.att-r.a-n{--c:#a8504a}
+.att-r:not(:disabled):hover{background:#fff}.att-r:not(:disabled):active{transform:scale(.99)}
+.att-b{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--c);color:#fff;font-size:calc(17px*var(--fs));font-weight:700;line-height:1.3}
+.att-r .att-b .ic{width:1.15em;height:1.15em;color:#fff}.att-c{color:#fff;font-size:1em}
+.att-in{display:block;padding:10px 14px 12px}.att-n{margin-top:3px;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -1859,7 +1867,7 @@ function filledSheet(d,b){const p=parseSheet(b),L=p.L.slice();p.ks.forEach(k=>{c
 function sheetCard(d,b){const p=parseSheet(b);if(!p.ks.length)return`<div class="card" id="attCard"><h2>참석표</h2><div class="n-form" style="margin-top:12px">${esc(b)}</div><button class="btn kko block" id="nrSend">${isMobileDev()?ic('message-circle')+'확인 및 내용전달':ic('copy')+'확인 및 내용 복사'}</button></div>`;
   const open=daysTo(d)>=0,said=new Set(p.ks.flatMap(k=>attIds(d,k))),wait=activeMembers().filter(m=>m.kind!=='준'&&!said.has(m.id)&&!p.ks.some(k=>p.sec[k].extra.includes(m.name)));
   return`<div class="card" id="attCard"><div class="row between"><h2>참석표</h2>${open&&said.size?`<div class="ibs sm">${ib('del','모두해제','data-attclr')}</div>`:''}</div><p class="sub">${open?'칸을 눌러 이름을 넣어 주세요. 다 넣은 뒤 아래 노란 버튼을 누르면 단톡방에 보낼 수 있어요.':'지난 모임이에요'}${open&&p.due?`<br><b>${esc(p.due)}</b>`:''}</p>
-    <div class="att">${p.ks.map(k=>{const n=attNames(p,d,k),t=ATT.find(x=>x[0]===k)[1];return`<button class="att-r" data-attk="${k}" ${open?'':'disabled'}><span class="grow"><span class="att-h">${esc(p.sec[k].head)}</span><span class="att-n ${n.length?'':'none'}">${n.length?n.map(esc).join(', '):open?`눌러서 ${t} 넣기`:'없음'}</span></span><b class="att-c">${n.length}명</b>${open?ic('pencil'):''}</button>`}).join('')}</div>
+    <div class="att">${p.ks.map(k=>{const n=attNames(p,d,k),t=ATT.find(x=>x[0]===k)[1];return`<button class="att-r a-${k} ${n.length?'has':''}" data-attk="${k}" ${open?'':'disabled'}><span class="att-b">${open?ic(n.length?'pencil':'plus'):''}<span class="grow">${t}</span><b class="att-c">${n.length}명</b></span><span class="att-in"><span class="att-h">${esc(p.sec[k].head.trim()===t?'못 오시는 분':p.sec[k].head)}</span>${n.length||!open?`<span class="att-n">${n.length?n.map(esc).join(', '):'없음'}</span>`:''}</span></button>`}).join('')}</div>
     ${open&&wait.length?`<p class="small muted att-w">아직 답하지 않은 회원 ${wait.length}명: ${wait.map(m=>esc(m.name)).join(', ')}</p>`:''}
     ${attLocal[d]?`<p class="small att-w" style="color:var(--blue)">비밀번호를 넣지 않아 이 화면에만 적혀 있어요. 노란 버튼으로 단톡방에 꼭 보내 주세요.</p>`:''}
     <button class="btn kko block lg" id="nrSend">${isMobileDev()?ic('message-circle')+'확인 및 내용전달':ic('copy')+'확인 및 내용 복사'}</button></div>`}
@@ -2961,7 +2969,7 @@ function renderSettings(){
 
   <div class="card"><h2>체험 · 초기화</h2><p class="sub">처음 써 볼 때 예시 기록으로 순위 화면을 확인해 보세요</p>
     <div class="row" style="gap:8px"><button class="btn ghost grow" id="demo">예시 기록 3회 만들기</button><button class="btn danger grow" id="reset">전체 초기화</button></div></div>
-  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.25-103 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
+  <p class="note" style="text-align:center">MB당스클럽 매니저 v2026.12.27-104 · ${cloudOn()?'공용 저장소 사용 중':'이 기기에만 저장'}</p>`;
   $('#btnBack').onclick=()=>go(prevView||'rank');
   $('#sSaveInfo').onclick=()=>{S.clubName=$('#sClub').value.trim()||'MB당스클럽';S.season=num($('#sSeason').value,S.season);S.totalMeetings=Math.max(1,num($('#sTotal').value,12));
     let b=$('#sBase').value.trim();if(b&&!/^https?:\/\//.test(b))b='https://'+b;S.shareBase=b;save();renderHeader();toast('저장했어요')};
